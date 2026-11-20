@@ -63,6 +63,16 @@ def test_non_staff_is_rejected(user_with_role, role):
     assert denied.value.status_code == 403
 
 
+def test_bearer_token_is_accepted(user_with_role):
+    user_with_role("user")
+    token = jwt.encode({"sub": "7"}, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    request = Request({"type": "http", "headers": [(b"authorization", f"Bearer {token}".encode())]})
+
+    user = security.get_current_user(request)
+
+    assert user.id == 7
+
+
 def test_missing_session_is_rejected():
     with pytest.raises(HTTPException) as denied:
         security.get_current_user(Request({"type": "http", "headers": []}))

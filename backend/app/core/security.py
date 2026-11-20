@@ -54,3 +54,20 @@ def decode_token(token: str) -> dict | None:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     except JWTError:
         return None
+
+
+def get_request_token(request) -> str | None:
+    """
+    Token de sesión de la petición.
+
+    La web lo envía en la cookie `access_token`; la app móvil, en el
+    encabezado `Authorization: Bearer <token>`. La cookie tiene prioridad.
+    """
+    token = request.cookies.get("access_token")
+    if token:
+        return token
+
+    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and credentials.strip():
+        return credentials.strip()
+    return None

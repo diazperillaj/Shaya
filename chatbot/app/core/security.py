@@ -30,15 +30,26 @@ def decode_token(token: str) -> dict | None:
         return None
 
 
+def _request_token(request: Request) -> str | None:
+    """Cookie `access_token` (web) o `Authorization: Bearer` (app móvil), como el backend."""
+    token = request.cookies.get("access_token")
+    if token:
+        return token
+    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and credentials.strip():
+        return credentials.strip()
+    return None
+
+
 def get_current_user(request: Request) -> CurrentUser:
     """
-    Valida la MISMA cookie de sesión del backend (access_token, JWT HS256
+    Valida la MISMA sesión del backend (cookie `access_token` o Bearer, JWT HS256
     firmado con el SECRET_KEY compartido) y verifica que el usuario exista y
     sea del personal: un caficultor (rol `farmer`) recibe 403.
     No hay llamadas entre servicios: la verificación es local + una consulta
     de solo lectura a public.users.
     """
-    token = request.cookies.get("access_token")
+    token = _request_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="No autenticado")
 

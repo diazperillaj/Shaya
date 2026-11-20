@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.core.roles import STAFF_ROLES
-from app.core.security import decode_token
+from app.core.security import decode_token, get_request_token
 from app.core.db.session import get_db
 from app.models.user import User
 
@@ -9,8 +9,9 @@ def get_current_user(
     request: Request,
     db: Session = Depends(get_db)
 ):
-    
-    token = request.cookies.get("access_token")
+    """Usuario de la sesión: cookie (web) o `Authorization: Bearer` (app móvil)."""
+
+    token = get_request_token(request)
 
     if not token:
         raise HTTPException(status_code=401, detail="No autenticado")

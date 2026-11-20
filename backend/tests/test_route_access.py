@@ -25,6 +25,7 @@ FARM_PREFIX = "/api/v1/farm/"
 # Únicas rutas de la API que no exigen sesión
 PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/token"),
     ("POST", "/api/v1/auth/logout"),
 }
 

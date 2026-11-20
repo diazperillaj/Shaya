@@ -11,6 +11,9 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_HOURS: int = 8
+    # Token de la app móvil (POST /auth/token): dura más porque la app trabaja
+    # sin conexión (p. ej. una feria) y sincroniza después.
+    MOBILE_ACCESS_TOKEN_EXPIRE_HOURS: int = 168
 
     FRONTEND_URL: str
 
