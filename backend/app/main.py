@@ -6,8 +6,13 @@ from app.api.api_v1.api_v1 import api_router
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.exceptions.handlers import register_exception_handlers
+from app.core.idempotency.middleware import IdempotencyMiddleware
 
 app = FastAPI(title="Shaya Project")
+
+# Reintentos sin duplicados (cola sin conexión de la app móvil). Se agrega
+# antes que CORS para quedar por dentro de él.
+app.add_middleware(IdempotencyMiddleware)
 
 #Seguridad CORS
 app.add_middleware(

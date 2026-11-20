@@ -40,5 +40,8 @@ from app.models import (  # noqa: F401
     user,
 )
 
+# Registros técnicos del núcleo
+from app.core.idempotency import model as idempotency_model  # noqa: F401
+
 # Módulo de cultivo: su paquete de modelos importa cada modelo del módulo
 from app.farm_operations import models as farm_models  # noqa: F401
