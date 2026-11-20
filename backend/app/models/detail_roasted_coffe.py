@@ -27,9 +27,11 @@ class DetailRoastedCoffee(Base):
         nullable=False
     )
             
+    # RESTRICT: un producto con lotes no se puede eliminar (borrarlo no
+    # debe arrastrar el inventario ni su historia de ventas y movimientos).
     product_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("products.id", ondelete="CASCADE"),
+        ForeignKey("products.id", ondelete="RESTRICT"),
         nullable=False
     )
     
