@@ -1,0 +1,110 @@
+# API de desarrollo para la app móvil: Postgres efímero (en memoria) y el
+# backend (con recarga automática) detrás de un nginx, como en producción.
+# Expuesta solo en este equipo; nunca toca la base real.
+#
+#   docker compose -f docker-compose.mobile.yml up -d
+#
+# La app en debug apunta a http://127.0.0.1:8096/api/v1/. El emulador (o un
+# teléfono por USB) llega a ese puerto del PC con adb reverse, una vez por
+# cada arranque del emulador:
+#   adb reverse tcp:8096 tcp:8096
+# (10.0.2.2 no sirve en todos los emuladores: con Wi-Fi virtual, el tráfico
+# de las apps no llega al PC por esa dirección.)
+#
+# Datos: la base arranca vacía y migrada. Para trabajar con una copia de los
+# datos del negocio, restaurar un volcado ANTES de levantar el backend:
+#   docker compose -f docker-compose.mobile.yml up -d db
+#   docker exec shayaproyecto-db-1 sh -c 'pg_dump --no-owner --no-privileges -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+#     | docker compose -f docker-compose.mobile.yml exec -T db psql -q -U shaya_mobile -d shaya_mobile
+#   docker compose -f docker-compose.mobile.yml up -d api
+#
+# Usuario para entrar desde la app:
+#   docker compose -f docker-compose.mobile.yml exec api python -m scripts.create_admin --username <usuario>
+#
+# Asistente: usa la configuración LLM_* del .env de la raíz (la misma de
+# producción). Sin LLM_API_KEY el servicio arranca, pero no responde.
+#
+# Apagar y borrar todo: docker compose -f docker-compose.mobile.yml down
+name: shaya-mobile
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shaya_mobile
+      POSTGRES_USER: shaya_mobile
+      POSTGRES_PASSWORD: shaya_mobile
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shaya_mobile -d shaya_mobile"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      target: dev
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+    environment:
+      ENV: development
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: shaya_mobile
+      DB_USER: shaya_mobile
+      DB_PASSWORD: shaya_mobile
+      SECRET_KEY: mobile-dev-secret-key
+      FRONTEND_URL: http://localhost:5173
+      PYTHONDONTWRITEBYTECODE: 1
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+
+  # Asistente: en desarrollo usa el mismo usuario de la base (en producción
+  # tiene un usuario de solo lectura para el negocio y otro para su schema)
+  chatbot:
+    build: ./chatbot
+    environment:
+      ENV: development
+      BUSINESS_DB_HOST: db
+      BUSINESS_DB_PORT: 5432
+      BUSINESS_DB_NAME: shaya_mobile
+      BUSINESS_DB_USER: shaya_mobile
+      BUSINESS_DB_PASSWORD: shaya_mobile
+      CHAT_DB_USER: shaya_mobile
+      CHAT_DB_PASSWORD: shaya_mobile
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: mobile-dev-secret-key   # el mismo de `api`: valida el token
+      FRONTEND_URL: http://localhost:5173
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+      LLM_MODEL_LIGHT: ${LLM_MODEL_LIGHT:-llama-3.1-8b-instant}
+      TZ: America/Bogota
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8005"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # Entrada HTTP, como el nginx de la web en producción
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./mobile/dev/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8096:80"
+      # adb reverse (la ruta del emulador) llega por localhost, que puede ser IPv6
+      - "[::1]:8096:80"
+    depends_on:
+      - api
+      - chatbot
