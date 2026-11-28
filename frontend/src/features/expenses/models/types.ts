@@ -16,6 +16,12 @@ export interface ExpenseProcess {
   invoice_number: string
 }
 
+/** Feria de la que proviene un gasto, si es el espejo de uno de feria */
+export interface ExpenseFair {
+  id: number
+  name: string
+}
+
 // ─── API shapes ───────────────────────────────────────────────────────────────
 
 export interface GeneralExpenseApi {
@@ -28,6 +34,8 @@ export interface GeneralExpenseApi {
   payment_method?: PaymentMethod | null
   process_id?: number | null
   process?: ExpenseProcess | null
+  fair_expense_id?: number | null
+  fair?: ExpenseFair | null
   description: string
   created_by?: number | null
 }
@@ -45,6 +53,9 @@ export interface GeneralExpense {
   /** Solo los gastos creados desde el detalle de un proceso */
   process_id?: number
   process_invoice?: string
+  /** Solo los gastos que son el espejo de un gasto de feria: aquí no se editan */
+  fair_expense_id?: number
+  fair_name?: string
   description: string
 }
 

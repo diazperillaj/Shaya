@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
-import { X, Check, Trash2, Receipt, Info } from 'lucide-react'
+import { X, Check, Trash2, Receipt, Info, Lock } from 'lucide-react'
 import type {
   ExpenseCategory,
   GeneralExpense,
@@ -21,7 +21,7 @@ interface ExpenseFormModalProps {
 }
 
 const inputCls =
-  'w-full text-sm border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white'
+  'w-full text-sm border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed'
 
 export default function ExpenseFormModal({
   onClose,
@@ -36,6 +36,10 @@ export default function ExpenseFormModal({
   useEscapeKey(onClose)
   // La asociación a un proceso solo se muestra: no se puede elegir ni cambiar
   const linkedInvoice = processInvoice ?? initial?.process_invoice
+  // Los gastos que vienen del cierre de una feria son de la feria: aquí se
+  // consultan, pero se editan y se eliminan desde su detalle.
+  const fairName = initial?.fair_name
+  const readOnly = Boolean(fairName)
   const [expenseDate, setExpenseDate] = useState(initial?.expense_date ?? '')
   const [amount, setAmount] = useState<number>(initial?.amount ?? 0)
   const [categoryId, setCategoryId] = useState<string>(
@@ -96,7 +100,7 @@ export default function ExpenseFormModal({
         <div className="bg-emerald-900 dark:bg-emerald-950 rounded-t-2xl px-6 py-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white flex items-center gap-3">
             <Receipt className="w-5 h-5" />
-            {isEdit ? 'Editar gasto' : 'Nuevo gasto'}
+            {readOnly ? 'Gasto de feria' : isEdit ? 'Editar gasto' : 'Nuevo gasto'}
           </h2>
           <button
             onClick={onClose}
@@ -112,6 +116,18 @@ export default function ExpenseFormModal({
             <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">
               {error}
             </p>
+          )}
+
+          {readOnly && (
+            <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+              <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <p>
+                Este gasto pertenece a la feria
+                <span className="font-semibold"> {fairName}</span> y se registró al
+                cerrarla. Para cambiarlo o eliminarlo, hazlo desde el detalle de la
+                feria.
+              </p>
+            </div>
           )}
 
           {linkedInvoice && (
@@ -134,6 +150,7 @@ export default function ExpenseFormModal({
                 type="date"
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
+                disabled={readOnly}
                 className={inputCls}
               />
             </div>
@@ -145,6 +162,7 @@ export default function ExpenseFormModal({
                 value={amount || ''}
                 onChange={(e) => setAmount(Number(e.target.value))}
                 placeholder="0"
+                disabled={readOnly}
                 className={inputCls}
               />
             </div>
@@ -155,6 +173,7 @@ export default function ExpenseFormModal({
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
+              disabled={readOnly}
               className={inputCls}
             >
               <option value="" disabled>Selecciona una categoría</option>
@@ -169,6 +188,7 @@ export default function ExpenseFormModal({
             <select
               value={paymentMethodId}
               onChange={(e) => setPaymentMethodId(e.target.value)}
+              disabled={readOnly}
               className={inputCls}
             >
               <option value="">Sin especificar</option>
@@ -185,6 +205,7 @@ export default function ExpenseFormModal({
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               placeholder="¿En qué se gastó?"
+              disabled={readOnly}
               className={`${inputCls} resize-none`}
             />
           </div>
@@ -192,7 +213,7 @@ export default function ExpenseFormModal({
 
         {/* Footer */}
         <div className="px-6 py-4 bg-gray-50 rounded-b-2xl border-t border-gray-100 flex justify-end gap-3">
-          {isEdit && onDelete && (
+          {isEdit && onDelete && !readOnly && (
             <button
               onClick={handleDelete}
               disabled={saving}
@@ -205,15 +226,17 @@ export default function ExpenseFormModal({
             onClick={onClose}
             className="flex items-center gap-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition duration-150 ease-out"
           >
-            <X className="w-4 h-4" /> Cancelar
+            <X className="w-4 h-4" /> {readOnly ? 'Cerrar' : 'Cancelar'}
           </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white px-6 py-2.5 rounded-xl text-sm font-bold transition duration-150 ease-out"
-          >
-            <Check className="w-4 h-4" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          {!readOnly && (
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white px-6 py-2.5 rounded-xl text-sm font-bold transition duration-150 ease-out"
+            >
+              <Check className="w-4 h-4" /> {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          )}
         </div>
       </div>
     </div>

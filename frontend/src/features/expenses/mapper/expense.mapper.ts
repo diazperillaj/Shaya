@@ -10,5 +10,7 @@ export const mapExpenseFromApi = (e: GeneralExpenseApi): GeneralExpense => ({
   payment_method_name: e.payment_method?.name ?? '—',
   process_id: e.process_id ?? undefined,
   process_invoice: e.process?.invoice_number ?? undefined,
+  fair_expense_id: e.fair_expense_id ?? undefined,
+  fair_name: e.fair?.name ?? undefined,
   description: e.description,
 })

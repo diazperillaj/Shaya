@@ -42,11 +42,27 @@ export const ExpenseColumns: ColumnDef<GeneralExpense>[] = [
   },
 
   {
-    accessorKey: 'process_invoice',
-    header: 'Proceso',
-    cell: ({ getValue }) => {
-      const invoice = getValue() as string | undefined
-      return invoice ? `Factura ${invoice}` : '—'
+    id: 'origin',
+    header: 'Origen',
+    // De dónde viene el gasto: el detalle de un proceso, el cierre de una
+    // feria, o directamente de esta pestaña.
+    cell: ({ row }) => {
+      const { process_invoice, fair_name } = row.original
+      if (fair_name) {
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-amber-100 text-amber-800 border-amber-200">
+            Feria {fair_name}
+          </span>
+        )
+      }
+      if (process_invoice) {
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-gray-100 text-gray-700 border-gray-200">
+            Factura {process_invoice}
+          </span>
+        )
+      }
+      return <span className="text-gray-400">—</span>
     },
   },
 
