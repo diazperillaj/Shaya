@@ -22,12 +22,25 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'Otros',
 }
 
+// "ID - Variedad | Presentación": distingue bolsas de la misma presentación
+// que vienen de lotes distintos.
+export function lotLabel(lotId: number, variety: string | null | undefined, presentation: string): string {
+  const lot = variety ? `${lotId} - ${variety}` : `${lotId}`
+  return `${lot} | ${presentation}`
+}
+
+function inventoryLabel(inv: FairInventoryApi): string {
+  const drc = inv.detail_roasted_coffee
+  if (!drc) return `Lote #${inv.detail_roasted_coffee_id}`
+  return lotLabel(drc.roasted_coffee_id, drc.variety, drc.product?.name ?? `Producto #${drc.product_id}`)
+}
+
 export function mapFairInventoryFromApi(inv: FairInventoryApi): FairInventory {
   return {
     id: inv.id,
     fairId: inv.fair_id,
     detailRoastedCoffeeId: inv.detail_roasted_coffee_id,
-    productName: inv.detail_roasted_coffee?.product?.name ?? `Lote #${inv.detail_roasted_coffee_id}`,
+    productName: inventoryLabel(inv),
     initialQuantity: inv.initial_quantity,
     remainingQuantity: inv.remaining_quantity,
     soldQuantity: inv.initial_quantity - inv.remaining_quantity,
@@ -46,7 +59,7 @@ export function mapFairProductFromApi(p: FairProductApi): FairProduct {
 export function mapFairSaleFromApi(sale: FairSaleApi): FairSale {
   const productName = sale.fair_product_id != null
     ? sale.fair_product?.name ?? `Producto #${sale.fair_product_id}`
-    : sale.fair_inventory?.detail_roasted_coffee?.product?.name ?? `Inv #${sale.fair_inventory_id}`
+    : sale.fair_inventory ? inventoryLabel(sale.fair_inventory) : `Inv #${sale.fair_inventory_id}`
   return {
     id: sale.id,
     fairId: sale.fair_id,

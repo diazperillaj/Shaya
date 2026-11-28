@@ -49,6 +49,7 @@ class DRCBasicResponse(BaseModel):
     roasted_coffee_id: int
     product_id: int
     product: Optional[ProductBasicResponse] = None
+    variety: Optional[str] = None
     quantity: int
     remaining_quantity: int
     model_config = ConfigDict(from_attributes=True)

@@ -217,7 +217,7 @@ export default function FairReportPage({ fairId, fairName, onBack }: Props) {
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={salesByProduct.data} margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0fdf4" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" interval={0} tick={{ fontSize: 11, width: 90 }} height={40} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="left" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="right" orientation="right" tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)', radius: 6 }} />
@@ -274,7 +274,7 @@ export default function FairReportPage({ fairId, fairName, onBack }: Props) {
                 margin={{ top: 4, right: 16, bottom: 0, left: 8 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0fdf4" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" interval={0} tick={{ fontSize: 11, width: 90 }} height={40} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.04)', radius: 6 }} />
                 <Legend />

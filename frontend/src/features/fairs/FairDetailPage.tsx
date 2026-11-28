@@ -8,6 +8,7 @@ import {
   createFairExpense, updateFairExpense, deleteFairExpense,
   closeFair,
 } from './services/fairs.api'
+import { lotLabel } from './mapper/fair.mapper'
 import type { Fair, FairInventory, FairProduct, FairSale, FairExpense } from './models/types'
 import type { RoastedCoffeeProduct } from '../sales/models/types'
 import type { PaymentMethod } from '../expenses/models/types'
@@ -140,7 +141,7 @@ export default function FairDetailPage({ fair, products, fairProducts, isAdmin, 
 
   const invProductOptions = products.map(p => ({
     value: p.detail_id,
-    label: `${p.name} (${p.remaining_quantity} disp.)`,
+    label: `${lotLabel(p.roasted_coffee_id, p.variety, p.name)} (${p.remaining_quantity} disp.)`,
   }))
 
   const addInvFields = [

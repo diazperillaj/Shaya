@@ -14,6 +14,7 @@ export interface FairInventoryApi {
     roasted_coffee_id: number
     product_id: number
     product?: { id: number; name: string; quantity: number }
+    variety?: string | null
     quantity: number
     remaining_quantity: number
   }

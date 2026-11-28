@@ -47,4 +47,16 @@ class DetailRoastedCoffee(Base):
     product = relationship("Product", back_populates="roasted_coffee_details")
     sale_details = relationship("DetailSale", back_populates="detail_roasted_coffee")
     fair_inventories = relationship("FairInventory", back_populates="detail_roasted_coffee")
-    
+
+    @property
+    def variety(self) -> Optional[str]:
+        """Variedad del pergamino de origen (lote → proceso → pergamino)."""
+        process = self.roasted_coffee.process if self.roasted_coffee else None
+        return process.parchment.variety if process and process.parchment else None
+
+    @property
+    def lot_label(self) -> str:
+        """Etiqueta legible del lote: 'ID - Variedad | Presentación'."""
+        lot = f"{self.roasted_coffee_id} - {self.variety}" if self.variety else f"{self.roasted_coffee_id}"
+        product = self.product.name if self.product else f"Producto #{self.product_id}"
+        return f"{lot} | {product}"

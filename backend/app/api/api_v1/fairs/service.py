@@ -722,8 +722,8 @@ class FairService:
                 else Decimal("0")
             )
             product_name = (
-                inv.detail_roasted_coffee.product.name
-                if inv.detail_roasted_coffee and inv.detail_roasted_coffee.product
+                inv.detail_roasted_coffee.lot_label
+                if inv.detail_roasted_coffee
                 else f"DRC #{inv.detail_roasted_coffee_id}"
             )
             inventory_status.append(
@@ -819,8 +819,8 @@ class FairService:
         if fs.fair_product_id is not None:
             return fs.fair_product.name if fs.fair_product else f"Producto feria #{fs.fair_product_id}"
         inv = fs.fair_inventory
-        if inv and inv.detail_roasted_coffee and inv.detail_roasted_coffee.product:
-            return inv.detail_roasted_coffee.product.name
+        if inv and inv.detail_roasted_coffee:
+            return inv.detail_roasted_coffee.lot_label
         return f"Producto #{fs.fair_inventory_id}"
 
     def _get_fair_product_or_404(self, product_id: int) -> FairProduct:
