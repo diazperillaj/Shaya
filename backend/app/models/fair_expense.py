@@ -37,3 +37,7 @@ class FairExpense(Base):
 
     fair = relationship("Fair", back_populates="expenses")
     user = relationship("User", back_populates="fair_expenses")
+    # Espejo en gastos generales, creado al cerrar la feria (ver GeneralExpense)
+    general_expense = relationship(
+        "GeneralExpense", back_populates="fair_expense", uselist=False
+    )

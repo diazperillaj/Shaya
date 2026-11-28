@@ -12,6 +12,7 @@ from app.api.api_v1.general_expenses.schema import (
 )
 from app.api.api_v1.processes.cost_service import ProcessCostService
 from app.models.expense_category import ExpenseCategory
+from app.models.fair_expense import FairExpense
 from app.models.general_expense import GeneralExpense
 from app.models.payment_method import PaymentMethod
 from app.models.process import Process
@@ -24,10 +25,22 @@ class GeneralExpenseService:
     Un gasto asociado a un proceso entra en el unit_cost de sus lotes: cada
     create/update/delete de esos gastos recalcula el costo del proceso
     dentro del mismo commit, sin importar desde qué pestaña se haga.
+
+    Los gastos que son el espejo de un gasto de feria (`fair_expense_id`)
+    se consultan aquí pero no se editan ni se borran: su dueña es la feria.
     """
 
     def __init__(self, db: Session):
         self.db = db
+
+    # Carga de las relaciones que la respuesta expone
+    def _with_relations(self, query):
+        return query.options(
+            joinedload(GeneralExpense.category),
+            joinedload(GeneralExpense.payment_method),
+            joinedload(GeneralExpense.process),
+            joinedload(GeneralExpense.fair_expense).joinedload(FairExpense.fair),
+        )
 
     # ─── Queries ──────────────────────────────────────────────────────────
 
@@ -39,11 +52,7 @@ class GeneralExpenseService:
         date_from: Optional[date] = None,
         date_to: Optional[date] = None,
     ) -> List[GeneralExpense]:
-        query = self.db.query(GeneralExpense).options(
-            joinedload(GeneralExpense.category),
-            joinedload(GeneralExpense.payment_method),
-            joinedload(GeneralExpense.process),
-        )
+        query = self._with_relations(self.db.query(GeneralExpense))
         if search:
             query = query.filter(GeneralExpense.description.ilike(f"%{search}%"))
         if category_id is not None:
@@ -62,12 +71,7 @@ class GeneralExpenseService:
 
     def get_expense_by_id(self, expense_id: int) -> GeneralExpense:
         expense = (
-            self.db.query(GeneralExpense)
-            .options(
-                joinedload(GeneralExpense.category),
-                joinedload(GeneralExpense.payment_method),
-                joinedload(GeneralExpense.process),
-            )
+            self._with_relations(self.db.query(GeneralExpense))
             .filter(GeneralExpense.id == expense_id)
             .first()
         )
@@ -122,6 +126,7 @@ class GeneralExpenseService:
         self, expense_id: int, payload: GeneralExpenseUpdate
     ) -> GeneralExpense:
         expense = self.get_expense_by_id(expense_id)
+        self._reject_if_from_fair(expense, "Actualízalo")
 
         update_data = payload.model_dump(exclude_unset=True)
         if update_data.get("category_id") is not None:
@@ -159,6 +164,7 @@ class GeneralExpenseService:
         )
         if not expense:
             return False
+        self._reject_if_from_fair(expense, "Elimínalo")
 
         process_id = expense.process_id
         try:
@@ -175,6 +181,23 @@ class GeneralExpenseService:
         return True
 
     # ─── Helpers ──────────────────────────────────────────────────────────
+
+    def _reject_if_from_fair(self, expense: GeneralExpense, action: str) -> None:
+        """
+        Un gasto espejo de una feria solo se toca desde esa feria: así el
+        reporte de la feria y la pestaña Gastos no se desencuentran.
+        """
+        if expense.fair_expense_id is None:
+            return
+        fair = expense.fair
+        origin = f"la feria {fair.name}" if fair else "una feria"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Este gasto pertenece a {origin}: {action} desde el detalle "
+                "de la feria."
+            ),
+        )
 
     def _recalculate_process_costs(self, process_id: Optional[int]) -> None:
         """Recalcula el unit_cost del proceso del gasto, si tiene uno."""

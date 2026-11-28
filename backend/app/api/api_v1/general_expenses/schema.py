@@ -26,6 +26,13 @@ class ProcessBasicResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class FairBasicResponse(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class GeneralExpenseCreate(BaseModel):
     """
     Sin `process_id`: un gasto solo se asocia a un proceso al crearse desde
@@ -59,6 +66,9 @@ class GeneralExpenseResponse(BaseModel):
     payment_method: Optional[PaymentMethodBasicResponse] = None
     process_id: Optional[int] = None
     process: Optional[ProcessBasicResponse] = None
+    # Espejo de un gasto de feria: la feria es su dueña y aquí es solo lectura
+    fair_expense_id: Optional[int] = None
+    fair: Optional[FairBasicResponse] = None
     description: str
     created_by: Optional[int] = None
 
