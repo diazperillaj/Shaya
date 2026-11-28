@@ -3,7 +3,7 @@ import { CirclePlus, Search, ShoppingBag } from 'lucide-react'
 
 import { runWithAlert } from '../../hooks/useSafeAction'
 import { SaleColumns } from './models/columns'
-import type { Sale, SaleDetail, RoastedCoffeeProduct, CreateSalePayload } from './models/types'
+import type { Sale, SaleDetail, CreateSalePayload } from './models/types'
 import {
   fetchSales,
   fetchSaleById,
@@ -12,7 +12,6 @@ import {
   deleteSale,
   fetchSaleCustomers,
   fetchSaleUsers,
-  fetchRoastedCoffeeInventory,
 } from './services/sales.api'
 
 import DataTable from '../../components/ui/DataTable'
@@ -20,6 +19,7 @@ import SaleFormModal from './components/SaleFormModal'
 import SaleDetailModal from './components/SaleDetailModal'
 
 import { useAuth } from '../auth/AuthContext'
+import { useRoastedStock } from '../../hooks/useRoastedStock'
 import type { Customer } from '../customers/models/types'
 import type { User } from '../users/models/types'
 import type { PaymentMethod } from '../expenses/models/types'
@@ -43,13 +43,13 @@ export default function SalesPage() {
   // ── Support data ───────────────────────────────────────────────────────────
   const [customers, setCustomers] = useState<Customer[]>([])
   const [users, setUsers] = useState<User[]>([])
-  const [products, setProducts] = useState<RoastedCoffeeProduct[]>([])
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
+  // Los lotes se vuelven a pedir tras cada venta: su stock acaba de cambiar
+  const { products, refresh: refreshStock } = useRoastedStock()
 
   useEffect(() => {
     fetchSaleCustomers().then(setCustomers).catch(() => setCustomers([]))
     fetchSaleUsers().then(setUsers).catch(() => setUsers([]))
-    fetchRoastedCoffeeInventory().then(setProducts).catch(() => setProducts([]))
     fetchPaymentMethods().then(setPaymentMethods).catch(() => setPaymentMethods([]))
   }, [])
 
@@ -85,6 +85,7 @@ export default function SalesPage() {
     await runWithAlert(async () => {
       await createSale(payload)
       await loadSales()
+      refreshStock()
       setAddingSale(false)
     }, 'Venta creada correctamente')
   }
@@ -102,6 +103,7 @@ export default function SalesPage() {
     await runWithAlert(async () => {
       await updateSale(editingSale.id, payload)
       await loadSales()
+      refreshStock()
       setEditingSale(null)
       setEditingDetails([])
     }, 'Venta actualizada correctamente')
@@ -112,6 +114,7 @@ export default function SalesPage() {
     await runWithAlert(async () => {
       await deleteSale(editingSale.id)
       await loadSales()
+      refreshStock()
       setEditingSale(null)
       setEditingDetails([])
     }, 'Venta eliminada correctamente')

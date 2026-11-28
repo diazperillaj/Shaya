@@ -304,6 +304,7 @@ export function PickerModal<V extends string | number>({
                       itemRefs.current[index] = element
                     }}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={isSelected}
                     aria-disabled={option.disabled}
                     disabled={option.disabled}
@@ -373,6 +374,8 @@ interface PickerFieldProps<V extends string | number> {
   searchPlaceholder?: string
   emptyLabel?: string
   itemsLabel?: string
+  /** Para barras de filtros: más angosto y sin ocupar todo el ancho */
+  compact?: boolean
   disabled?: boolean
   className?: string
 }
@@ -388,6 +391,7 @@ export function PickerField<V extends string | number>({
   searchPlaceholder,
   emptyLabel,
   itemsLabel,
+  compact = false,
   disabled = false,
   className = '',
 }: PickerFieldProps<V>) {
@@ -408,7 +412,9 @@ export function PickerField<V extends string | number>({
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="w-full flex items-center gap-3 text-left text-sm border border-gray-200 rounded-xl px-4 py-2.5 bg-white hover:border-emerald-600/60 focus:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/25 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed transition-colors duration-150"
+        className={`w-full flex items-center gap-3 text-left text-sm border border-gray-200 rounded-xl bg-white ${
+          compact ? 'px-3 py-2' : 'px-4 py-2.5'
+        } hover:border-emerald-600/60 focus:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/25 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed transition-colors duration-150`}
       >
         <span className="flex-1 min-w-0">
           {selected ? (

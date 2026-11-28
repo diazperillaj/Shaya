@@ -25,6 +25,7 @@ import PeriodPicker from './PeriodPicker'
 import { loadChoice, resolvePreset, saveChoice, type PeriodChoice } from './period'
 import { CyclesTable, FarmRankingTable, StoredCoffee } from './RoleTables'
 import SummaryCards, { SummaryCardsSkeleton } from './SummaryCards'
+import { PickerField } from '../../../components/ui/PickerModal'
 
 const wideScreen = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
 
@@ -102,17 +103,23 @@ export default function FarmDashboardPage() {
         actions={
           <>
             {multiFarm && (
-              <select
-                value={farmId ?? ''}
-                onChange={(e) => setFarmId(e.target.value ? Number(e.target.value) : null)}
-                className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm"
-                aria-label="Finca"
-              >
-                <option value="">Todas las fincas</option>
-                {farms?.map((farm) => (
-                  <option key={farm.id} value={farm.id}>{farm.name}</option>
-                ))}
-              </select>
+              <PickerField<string>
+                value={farmId === null ? '' : String(farmId)}
+                options={[
+                  { value: '', label: 'Todas las fincas' },
+                  ...(farms ?? []).map((farm) => ({
+                    value: String(farm.id),
+                    label: farm.name,
+                  })),
+                ]}
+                onChange={(value) => setFarmId(value ? Number(value) : null)}
+                title="Finca"
+                placeholder="Todas las fincas"
+                searchPlaceholder="Buscar finca…"
+                itemsLabel="fincas"
+                compact
+                className="min-w-[180px]"
+              />
             )}
             <Button icon={RefreshCw} onClick={refresh} loading={loading}>Actualizar</Button>
           </>

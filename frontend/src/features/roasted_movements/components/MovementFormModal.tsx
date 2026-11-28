@@ -4,6 +4,16 @@ import { X, Check, Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, Repeat } from
 import type { RoastedMovementCreate, RoastedMovementDetailCreate } from '../models/types'
 import { fetchRoastedCoffees } from '../../roasted_coffee/services/roasted_coffee.api'
 import type { RoastedCoffeeRow } from '../../roasted_coffee/models/types'
+import { PickerField } from '../../../components/ui/PickerModal'
+import type { PickerOption } from '../../../components/ui/PickerModal'
+import {
+  availability,
+  lotLabel,
+  maquiladoLabel,
+  presentationDetail,
+  stockFirst,
+  stockGroup,
+} from '../../../utils/lotLabel'
 import { fetchProducts } from '../../processes/services/inventoryProcessed.api'
 import type { Product } from '../../products/models/types'
 
@@ -85,7 +95,9 @@ export default function MovementFormModal({ onClose, onSave }: Props) {
   const maquilados = useMemo(() => {
     const ids = new Map<number, string>()
     options.forEach((o) => {
-      if (!ids.has(o.maquilado_id)) ids.set(o.maquilado_id, `Maquilado #${o.maquilado_id}`)
+      if (!ids.has(o.maquilado_id)) {
+        ids.set(o.maquilado_id, maquiladoLabel(o.maquilado_id, o.variety))
+      }
     })
     return Array.from(ids.entries())
   }, [options])
@@ -98,6 +110,17 @@ export default function MovementFormModal({ onClose, onSave }: Props) {
 
   const getAvailable = (detail_id: number) =>
     options.find((o) => o.detail_id === detail_id)?.remaining_quantity ?? 0
+
+  /**
+   * Disponible de un lote para una fila de salida: el stock menos lo que las
+   * otras filas de este mismo movimiento ya sacaron del mismo lote.
+   */
+  const availableForExitRow = (key: number, detail_id: number) => {
+    const takenByOthers = exitRows
+      .filter((r) => r.key !== key && r.detail_roasted_coffee_id === detail_id)
+      .reduce((sum, r) => sum + (r.quantity || 0), 0)
+    return getAvailable(detail_id) - takenByOthers
+  }
 
   // ── Manejo de filas ─────────────────────────────────────────────────────────
 
@@ -200,21 +223,44 @@ export default function MovementFormModal({ onClose, onSave }: Props) {
 
   const inputCls = 'text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white'
 
+  /**
+   * Selector de lote. `freeFor` dice cuántas unidades quedan realmente para
+   * esta fila; en las salidas descuenta lo que ya tomaron las demás.
+   */
   const lotSelect = (
     value: number,
     onChange: (v: number) => void,
     rows: RoastedCoffeeRow[],
     placeholder = 'Seleccionar lote…',
-  ) => (
-    <select value={value || ''} onChange={(e) => onChange(Number(e.target.value))} className={`${inputCls} w-full`}>
-      <option value="">{placeholder}</option>
-      {rows.map((o) => (
-        <option key={o.detail_id} value={o.detail_id}>
-          Lote #{o.maquilado_id} — {o.product_name} (disp: {o.remaining_quantity})
-        </option>
-      ))}
-    </select>
-  )
+    freeFor?: (row: RoastedCoffeeRow) => number,
+  ) => {
+    const lotOptions: PickerOption[] = stockFirst(rows.map((row) => {
+      const free = freeFor ? freeFor(row) : row.remaining_quantity
+      return {
+        value: row.detail_id,
+        label: lotLabel(row.maquilado_id, row.variety, row.product_name),
+        description: `Proceso ${row.process_id}`,
+        meta: availability(free),
+        group: stockGroup(free),
+        disabled: freeFor !== undefined && free <= 0 && row.detail_id !== value,
+        disabledReason: 'sin unidades libres en este movimiento',
+        keywords: [row.variety, row.product_name],
+      }
+    }))
+
+    return (
+      <PickerField
+        value={value || null}
+        options={lotOptions}
+        onChange={onChange}
+        title="Lote"
+        placeholder={placeholder}
+        searchPlaceholder="Buscar por lote, variedad o presentación…"
+        emptyLabel="Sin lotes disponibles"
+        itemsLabel="lotes"
+      />
+    )
+  }
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-50 p-4 animate-fadeIn">
@@ -275,9 +321,17 @@ export default function MovementFormModal({ onClose, onSave }: Props) {
               <label className="text-sm font-semibold text-gray-700 ps-1">Lotes a sacar</label>
               {exitRows.map((row) => (
                 <div key={row.key} className="flex gap-2 items-center">
-                  <div className="flex-1">{lotSelect(row.detail_roasted_coffee_id, (v) => updateExitRow(row.key, 'detail_roasted_coffee_id', v), available)}</div>
+                  <div className="flex-1">{lotSelect(
+                    row.detail_roasted_coffee_id,
+                    (v) => updateExitRow(row.key, 'detail_roasted_coffee_id', v),
+                    available,
+                    'Seleccionar lote…',
+                    (o) => availableForExitRow(row.key, o.detail_id),
+                  )}</div>
                   <input
-                    type="number" min={1} value={row.quantity}
+                    type="number" min={1}
+                    max={availableForExitRow(row.key, row.detail_roasted_coffee_id) || undefined}
+                    value={row.quantity}
                     onChange={(e) => updateExitRow(row.key, 'quantity', Number(e.target.value))}
                     className={`${inputCls} w-24 text-center`}
                   />
@@ -352,27 +406,29 @@ export default function MovementFormModal({ onClose, onSave }: Props) {
                   ) : (
                     <div className="flex flex-col gap-2">
                       {kind === 'entry' && (
-                        <select
-                          value={row.roasted_coffee_id || ''}
-                          onChange={(e) => updateEntryRow(row.key, { roasted_coffee_id: Number(e.target.value) })}
-                          className={inputCls}
-                        >
-                          <option value="">Maquilado destino…</option>
-                          {maquilados.map(([id, label]) => (
-                            <option key={id} value={id}>{label}</option>
-                          ))}
-                        </select>
+                        <PickerField
+                          value={row.roasted_coffee_id || null}
+                          options={maquilados.map(([id, label]) => ({ value: id, label }))}
+                          onChange={(v) => updateEntryRow(row.key, { roasted_coffee_id: v })}
+                          title="Maquilado destino"
+                          placeholder="Maquilado destino…"
+                          searchPlaceholder="Buscar por maquilado o variedad…"
+                          itemsLabel="maquilados"
+                        />
                       )}
-                      <select
-                        value={row.product_id || ''}
-                        onChange={(e) => updateEntryRow(row.key, { product_id: Number(e.target.value) })}
-                        className={inputCls}
-                      >
-                        <option value="">Producto…</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                      </select>
+                      <PickerField
+                        value={row.product_id || null}
+                        options={products.map((p) => ({
+                          value: p.id,
+                          label: p.name,
+                          description: presentationDetail(p.quantity),
+                        }))}
+                        onChange={(v) => updateEntryRow(row.key, { product_id: v })}
+                        title="Producto"
+                        placeholder="Producto…"
+                        searchPlaceholder="Buscar presentación…"
+                        itemsLabel="productos"
+                      />
                     </div>
                   )}
 

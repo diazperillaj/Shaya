@@ -28,6 +28,7 @@ import {
 } from './services/expenses.api'
 
 import ExpenseFormModal from './components/ExpenseFormModal'
+import { PickerField } from '../../components/ui/PickerModal'
 import CatalogModal from './components/CatalogModal'
 
 const fmtCOP = (n: number) =>
@@ -170,18 +171,20 @@ export default function ExpensesPage() {
             </div>
           </div>
 
-          <div className="min-w-[160px]">
+          <div className="min-w-[180px]">
             <label className="flex text-sm font-semibold text-gray-700 mb-2">Categoría</label>
-            <select
+            <PickerField<string>
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white"
-            >
-              <option value="">Todas</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Todas' },
+                ...categories.map((c) => ({ value: String(c.id), label: c.name })),
+              ]}
+              onChange={setCategoryId}
+              title="Categoría"
+              placeholder="Todas"
+              searchPlaceholder="Buscar categoría…"
+              itemsLabel="categorías"
+            />
           </div>
 
           <div>

@@ -59,12 +59,5 @@ export interface TableField<T> {
    * Solo aplica cuando `type` es 'select'.
    */
   options?: SelectOption[]
-
-  /**
-   * Para selects con muchas opciones: en vez del desplegable nativo, abre
-   * el selector con búsqueda (`PickerField`). Solo aplica cuando `type`
-   * es 'select'.
-   */
-  searchable?: boolean
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { X, Check, Trash2, Receipt, Info, Lock } from 'lucide-react'
+import { PickerField } from '../../../components/ui/PickerModal'
 import type {
   ExpenseCategory,
   GeneralExpense,
@@ -168,35 +169,31 @@ export default function ExpenseFormModal({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-gray-700">Categoría *</label>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              disabled={readOnly}
-              className={inputCls}
-            >
-              <option value="" disabled>Selecciona una categoría</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
+          <PickerField<string>
+            label="Categoría"
+            required
+            value={categoryId}
+            options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
+            onChange={setCategoryId}
+            placeholder="Selecciona una categoría"
+            searchPlaceholder="Buscar categoría…"
+            itemsLabel="categorías"
+            disabled={readOnly}
+          />
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-gray-700">Pagado con</label>
-            <select
-              value={paymentMethodId}
-              onChange={(e) => setPaymentMethodId(e.target.value)}
-              disabled={readOnly}
-              className={inputCls}
-            >
-              <option value="">Sin especificar</option>
-              {paymentMethods.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
+          <PickerField<string>
+            label="Pagado con"
+            value={paymentMethodId}
+            options={[
+              { value: '', label: 'Sin especificar' },
+              ...paymentMethods.map((m) => ({ value: String(m.id), label: m.name })),
+            ]}
+            onChange={setPaymentMethodId}
+            placeholder="Sin especificar"
+            searchPlaceholder="Buscar método…"
+            itemsLabel="métodos"
+            disabled={readOnly}
+          />
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-gray-700">Motivo *</label>

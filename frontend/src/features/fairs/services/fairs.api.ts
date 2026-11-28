@@ -13,12 +13,9 @@ import type {
   FairProductPayload,
 } from '../models/types'
 import { mapFairFromApi, mapFairProductFromApi, mapFairReportFromApi } from '../mapper/fair.mapper'
-import type { RoastedCoffeeProduct } from '../../sales/models/types'
-import type { RoastedCoffeeApiResponse as MaquiladoApiResponse } from '../../roasted_coffee/models/types'
 import { apiErrorMessage } from '../../../utils/apiError'
 
 const BASE = '/api/v1/fairs'
-const MAQUILADO_URL = '/api/v1/maquilado'
 
 const opts = (method = 'GET', body?: unknown) => ({
   method,
@@ -147,28 +144,4 @@ export const updateFairProduct = async (id: number, payload: FairProductPayload)
 export const deleteFairProduct = async (id: number): Promise<void> => {
   const res = await fetch(`${PRODUCTS_URL}/delete/${id}`, opts('DELETE'))
   if (!res.ok) { const d = await res.json(); throw new Error(apiErrorMessage(d, 'Error eliminando')) }
-}
-
-// ─── Support data ─────────────────────────────────────────────────────────────
-
-export const fetchRoastedCoffeeForFair = async (): Promise<RoastedCoffeeProduct[]> => {
-  const res = await fetch(MAQUILADO_URL + '/get', opts())
-  const data: MaquiladoApiResponse[] = await handle(res)
-  const products: RoastedCoffeeProduct[] = []
-  for (const m of data) {
-    for (const p of m.products) {
-      products.push({
-        detail_id: p.detail_id,
-        roasted_coffee_id: m.id,
-        product_id: p.product_id,
-        name: p.name,
-        grams_per_bag: p.quantity,
-        quantity: p.quantity,
-        remaining_quantity: p.remaining_quantity,
-        variety: m.variety ?? undefined,
-        process_id: m.process_id,
-      })
-    }
-  }
-  return products.filter((p) => p.remaining_quantity > 0)
 }

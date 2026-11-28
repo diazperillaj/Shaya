@@ -14,6 +14,7 @@ import type {
   RechartsPoint,
   BarChartDataApi,
 } from '../models/types'
+import { lotLabel } from '../../../utils/lotLabel'
 
 const CATEGORY_LABELS: Record<string, string> = {
   food: 'Alimentación',
@@ -22,12 +23,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'Otros',
 }
 
-// "ID - Variedad | Presentación": distingue bolsas de la misma presentación
-// que vienen de lotes distintos.
-export function lotLabel(lotId: number, variety: string | null | undefined, presentation: string): string {
-  const lot = variety ? `${lotId} - ${variety}` : `${lotId}`
-  return `${lot} | ${presentation}`
-}
+// La etiqueta de lote vive en utils/lotLabel.ts; se reexporta para no
+// romper lo que ya la importaba desde aquí.
+export { lotLabel }
 
 function inventoryLabel(inv: FairInventoryApi): string {
   const drc = inv.detail_roasted_coffee

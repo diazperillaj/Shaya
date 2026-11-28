@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { inputClass } from './styles'
+import { PickerField } from '../../../components/ui/PickerModal'
 
 /**
  * Campos de formulario del módulo de cultivo.
@@ -140,24 +141,29 @@ export function DateTimeField(props: BaseFieldProps) {
   )
 }
 
+/**
+ * Elegir de una lista abre el selector en modal: el mismo gesto en todo el
+ * sistema, con buscador cuando la lista es larga. El `placeholder` sigue
+ * siendo la opción vacía ("Sin lote específico", "Toda la finca"…).
+ */
 export function SelectField({
   options,
   ...props
 }: BaseFieldProps & { options: { value: string; label: string }[] }) {
   const id = useId()
+  const empty = props.placeholder
+    ? [{ value: '', label: props.placeholder }]
+    : []
   return (
     <FieldShell id={id} {...props}>
-      <select
-        id={id}
+      <PickerField<string>
         value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        className={inputClass(props.error)}
-      >
-        {props.placeholder && <option value="">{props.placeholder}</option>}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
+        options={[...empty, ...options]}
+        onChange={props.onChange}
+        title={props.label}
+        placeholder={props.placeholder ?? 'Seleccionar…'}
+        searchPlaceholder={`Buscar ${props.label.toLowerCase()}…`}
+      />
     </FieldShell>
   )
 }

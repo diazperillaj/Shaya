@@ -3,6 +3,9 @@ import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { X, Check, Trash2, ShoppingBag } from 'lucide-react'
 import type { FairInventory, FairProduct, FairSale, CreateFairSalePayload } from '../models/types'
 import type { PaymentMethod } from '../../expenses/models/types'
+import { PickerField } from '../../../components/ui/PickerModal'
+import type { PickerOption } from '../../../components/ui/PickerModal'
+import { availability } from '../../../utils/lotLabel'
 
 interface Props {
   onClose: () => void
@@ -115,33 +118,32 @@ export default function FairSaleModal({ onClose, onSave, onDelete, inventory, fa
         <div className="p-6 flex flex-col gap-4">
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">{error}</p>}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-gray-700">Producto *</label>
-            <select
-              value={selection}
-              onChange={(e) => handleSelectionChange(e.target.value)}
-              className="border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25"
-            >
-              {inventory.length > 0 && (
-                <optgroup label="Inventario (café)">
-                  {inventory.map((inv) => (
-                    <option key={`inv-${inv.id}`} value={encode('inv', inv.id)} disabled={inv.remainingQuantity === 0}>
-                      {inv.productName} — {inv.remainingQuantity} disp.
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {fairProducts.length > 0 && (
-                <optgroup label="Productos">
-                  {fairProducts.map((p) => (
-                    <option key={`prod-${p.id}`} value={encode('prod', p.id)}>
-                      {p.name} — {fmtCOP(p.defaultPrice)}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
+          <PickerField<string>
+            label="Producto"
+            required
+            value={selection || null}
+            options={[
+              ...inventory.map((inv): PickerOption<string> => ({
+                value: encode('inv', inv.id),
+                label: inv.productName,
+                meta: availability(inv.remainingQuantity),
+                group: 'Inventario (café)',
+                disabled: inv.remainingQuantity === 0 && selection !== encode('inv', inv.id),
+                disabledReason: 'sin unidades en la feria',
+              })),
+              ...fairProducts.map((p): PickerOption<string> => ({
+                value: encode('prod', p.id),
+                label: p.name,
+                meta: fmtCOP(p.defaultPrice),
+                group: 'Productos',
+              })),
+            ]}
+            onChange={handleSelectionChange}
+            title="Producto"
+            searchPlaceholder="Buscar por lote, variedad o producto…"
+            emptyLabel="Sin inventario ni productos en esta feria"
+            itemsLabel="productos"
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
@@ -162,19 +164,16 @@ export default function FairSaleModal({ onClose, onSave, onDelete, inventory, fa
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-gray-700">Pagado con *</label>
-            <select
-              value={paymentMethodId || ''}
-              onChange={(e) => setPaymentMethodId(Number(e.target.value))}
-              className="border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25"
-            >
-              <option value="" disabled>Selecciona el método</option>
-              {paymentMethods.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
+          <PickerField<number>
+            label="Pagado con"
+            required
+            value={paymentMethodId || null}
+            options={paymentMethods.map((m) => ({ value: m.id, label: m.name }))}
+            onChange={setPaymentMethodId}
+            title="Método de pago"
+            placeholder="Selecciona el método"
+            itemsLabel="métodos"
+          />
 
           {total > 0 && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-center">

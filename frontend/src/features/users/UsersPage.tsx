@@ -11,6 +11,7 @@ import type { User } from './models/types'
 import { fetchUsers, createUser, updateUser, deleteUser } from './services/user.api'
 
 import { useAuth } from '../auth/AuthContext'
+import { PickerField } from '../../components/ui/PickerModal'
 
 /**
  * Página de gestión de usuarios.
@@ -111,15 +112,19 @@ export default function UsersPage() {
                   className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white"
                 />
               </div>
-              <select
+              <PickerField<string>
                 value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/25 bg-white"
-              >
-                <option value="">Todos los roles</option>
-                <option value="admin">Administrador</option>
-                <option value="user">Usuario</option>
-              </select>
+                options={[
+                  { value: '', label: 'Todos los roles' },
+                  { value: 'admin', label: 'Administrador' },
+                  { value: 'user', label: 'Usuario' },
+                ]}
+                onChange={setRole}
+                title="Rol"
+                placeholder="Todos los roles"
+                itemsLabel="roles"
+                className="min-w-[180px]"
+              />
             </div>
 
             <DataTable

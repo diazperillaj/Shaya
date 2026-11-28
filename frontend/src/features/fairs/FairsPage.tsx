@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { CirclePlus, CupSoda, Search, Store } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { useRoastedStock } from '../../hooks/useRoastedStock'
 import DataTable from '../../components/ui/DataTable'
 import Modal from '../../components/ui/Modal'
 import CatalogModal from '../expenses/components/CatalogModal'
@@ -9,11 +10,10 @@ import FairReportPage from './FairReportPage'
 import { makeFairColumns } from './models/columns'
 import {
   fetchFairs, createFair, updateFair, deleteFair,
-  fetchFairById, fetchRoastedCoffeeForFair,
+  fetchFairById,
   fetchFairProducts, createFairProduct, updateFairProduct, deleteFairProduct,
 } from './services/fairs.api'
 import type { Fair, FairProduct } from './models/types'
-import type { RoastedCoffeeProduct } from '../sales/models/types'
 
 const fmtCOP = (n: number) =>
   n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
@@ -49,7 +49,13 @@ export default function FairsPage() {
   const [managingProducts, setManagingProducts] = useState(false)
 
   // Support data
-  const [products, setProducts] = useState<RoastedCoffeeProduct[]>([])
+  // El stock se vuelve a pedir en cada cambio de la feria: asignar inventario,
+  // vender o cerrar mueve las unidades del inventario general.
+  const { products: stock, refresh: refreshStock } = useRoastedStock()
+  const products = useMemo(
+    () => stock.filter((p) => p.remaining_quantity > 0),
+    [stock],
+  )
   const [fairProducts, setFairProducts] = useState<FairProduct[]>([])
 
   // ── Load data ────────────────────────────────────────────────────────────────
@@ -64,7 +70,6 @@ export default function FairsPage() {
   useEffect(() => { loadFairs() }, [search])
 
   useEffect(() => {
-    fetchRoastedCoffeeForFair().then(setProducts).catch(() => setProducts([]))
     loadFairProducts()
   }, [])
 
@@ -112,6 +117,7 @@ export default function FairsPage() {
       await deleteFair(editingFair.id)
       setFairs(prev => prev.filter(f => f.id !== editingFair.id))
       setEditingFair(null)
+      refreshStock()
     } catch (e: any) { alert(e.message) }
   }
 
@@ -131,6 +137,7 @@ export default function FairsPage() {
   const handleFairUpdated = (updated: Fair) => {
     setSelectedFair(updated)
     setFairs(prev => prev.map(f => f.id === updated.id ? updated : f))
+    refreshStock()
   }
 
   const handleBack = () => {

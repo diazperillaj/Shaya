@@ -15,6 +15,15 @@ import type {
 } from "../models/types";
 // import type { Inventory } from "../../inventory/models/types";
 import type { Parchment } from "../mapper/parchment.mapper";
+import { PickerField } from "../../../components/ui/PickerModal";
+import type { PickerOption } from "../../../components/ui/PickerModal";
+import {
+  availability,
+  parchmentLabel,
+  presentationDetail,
+  stockFirst,
+  stockGroup,
+} from "../../../utils/lotLabel";
 import type { Product } from "../../products/models/types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -229,22 +238,31 @@ export default function ProcessFormModal({
               </FormField>
 
               <FormField label="Pergamino" required>
-                <select
-                  value={parchment_id}
-                  onChange={(e) => setParchmentId(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="" disabled>
-                    Lote pergamino usado
-                  </option>
-
-                  {parchments.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.id} - {p.farmer.person.full_name} - {p.variety} -{" "}
-                      {p.remaining_quantity} Kg
-                    </option>
-                  ))}
-                </select>
+                <PickerField
+                  value={parchment_id ? Number(parchment_id) : null}
+                  options={stockFirst(parchments.map((p): PickerOption => ({
+                    value: p.id,
+                    label: parchmentLabel(p.id, p.variety),
+                    description: `${p.farmer.person.full_name} · ${p.farmer.farm_name}`,
+                    meta: availability(p.remaining_quantity, "kg"),
+                    group: stockGroup(p.remaining_quantity),
+                    disabled:
+                      p.remaining_quantity <= 0 && String(p.id) !== parchment_id,
+                    disabledReason: "sin kilos disponibles",
+                    keywords: [
+                      p.variety,
+                      p.farmer.person.full_name,
+                      p.farmer.farm_name,
+                      p.farmer.municipality,
+                    ],
+                  })))}
+                  onChange={(value) => setParchmentId(String(value))}
+                  title="Lote de pergamino"
+                  placeholder="Lote pergamino usado"
+                  searchPlaceholder="Buscar por lote, caficultor o variedad…"
+                  emptyLabel="Sin lotes de pergamino registrados"
+                  itemsLabel="lotes"
+                />
               </FormField>
 
               <FormField label="Pergamino enviado (Kg)" required>
@@ -426,26 +444,23 @@ function DetailLine({
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="col-span-2 sm:col-span-1 lg:col-span-1">
           <FormField label="Producto" required>
-            <select
-              value={detail.product_id ?? ""}
-              onChange={(e) => {
-                const selectedId = Number(e.target.value);
-                const product = products.find((p) => p.id === selectedId);
-                onChange("product_id", selectedId);
+            <PickerField
+              value={detail.product_id ?? null}
+              options={products.map((p): PickerOption => ({
+                value: p.id,
+                label: p.name,
+                description: presentationDetail(p.quantity),
+              }))}
+              onChange={(value) => {
+                const product = products.find((p) => p.id === value);
+                onChange("product_id", Number(value));
                 if (product) onChange("grams_per_bag", product.quantity);
               }}
-              className={inputCls}
-            >
-              <option value="" disabled>
-                Producto
-              </option>
-
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id} - {p.name}
-                </option>
-              ))}
-            </select>
+              title="Producto"
+              placeholder="Producto"
+              searchPlaceholder="Buscar presentación…"
+              itemsLabel="productos"
+            />
           </FormField>
         </div>
 

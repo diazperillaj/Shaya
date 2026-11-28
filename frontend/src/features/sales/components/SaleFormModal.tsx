@@ -12,6 +12,9 @@ import type {
 import type { Customer } from '../../customers/models/types'
 import type { User } from '../../users/models/types'
 import type { PaymentMethod } from '../../expenses/models/types'
+import { PickerField } from '../../../components/ui/PickerModal'
+import type { PickerOption } from '../../../components/ui/PickerModal'
+import { availability, lotLabel, stockFirst, stockGroup } from '../../../utils/lotLabel'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -92,6 +95,23 @@ export default function SaleFormModal({
   const selectableProducts = products.filter(
     (p) => p.remaining_quantity > 0 || originalQty[p.detail_id],
   )
+
+  /**
+   * Disponible de un lote para una línea: el stock, más lo que esta venta ya
+   * tenía reservado (al editar), menos lo que las otras líneas de esta misma
+   * venta ya tomaron del mismo lote. Sin esto, dos líneas del mismo lote
+   * ofrecen las mismas unidades dos veces y el error solo aparece al guardar.
+   */
+  const availableForLine = (key: number) => (product: RoastedCoffeeProduct) => {
+    const takenByOthers = details
+      .filter((d) => d._key !== key && d.detail_roasted_coffee_id === product.detail_id)
+      .reduce((sum, d) => sum + (d.quantity || 0), 0)
+    return (
+      product.remaining_quantity +
+      (originalQty[product.detail_id] ?? 0) -
+      takenByOthers
+    )
+  }
 
   // ── Prefill when editing ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -224,18 +244,21 @@ export default function SaleFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
               <FormField label="Cliente" required>
-                <select
+                <PickerField<string>
                   value={customerId}
-                  onChange={(e) => setCustomerId(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="" disabled>Selecciona un cliente</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} — {c.city}
-                    </option>
-                  ))}
-                </select>
+                  options={customers.map((c) => ({
+                    value: String(c.id),
+                    label: c.name,
+                    description: c.city,
+                    keywords: [c.city],
+                  }))}
+                  onChange={setCustomerId}
+                  title="Cliente"
+                  placeholder="Selecciona un cliente"
+                  searchPlaceholder="Buscar por nombre o ciudad…"
+                  emptyLabel="Sin clientes registrados"
+                  itemsLabel="clientes"
+                />
               </FormField>
 
               <FormField label="Fecha" required>
@@ -248,43 +271,51 @@ export default function SaleFormModal({
               </FormField>
 
               <FormField label="Método de pago" required>
-                <select
+                <PickerField<string>
                   value={paymentMethodId}
-                  onChange={(e) => setPaymentMethodId(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="" disabled>Selecciona un método</option>
-                  {paymentMethods.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
+                  options={paymentMethods.map((m) => ({
+                    value: String(m.id),
+                    label: m.name,
+                  }))}
+                  onChange={setPaymentMethodId}
+                  title="Método de pago"
+                  placeholder="Selecciona un método"
+                  itemsLabel="métodos"
+                />
               </FormField>
 
               <FormField label="Estado" required>
-                <select
+                <PickerField<SaleStatus>
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as SaleStatus)}
-                  className={inputCls}
-                >
-                  <option value="in_progress">En progreso</option>
-                  <option value="completed">Completada</option>
-                </select>
+                  options={[
+                    { value: 'in_progress', label: 'En progreso' },
+                    { value: 'completed', label: 'Completada' },
+                  ]}
+                  onChange={setStatus}
+                  title="Estado"
+                  itemsLabel="estados"
+                />
               </FormField>
 
               {isAdmin && (
                 <FormField label="Asignar a vendedor">
-                  <select
+                  <PickerField<string>
                     value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    className={inputCls}
-                  >
-                    <option value="">Vendedor actual (por defecto)</option>
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.username})
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Vendedor actual (por defecto)' },
+                      ...users.map((u) => ({
+                        value: String(u.id),
+                        label: u.name,
+                        description: u.username,
+                        keywords: [u.username],
+                      })),
+                    ]}
+                    onChange={setUserId}
+                    title="Vendedor"
+                    placeholder="Vendedor actual (por defecto)"
+                    searchPlaceholder="Buscar vendedor…"
+                    itemsLabel="vendedores"
+                  />
                 </FormField>
               )}
             </div>
@@ -336,7 +367,7 @@ export default function SaleFormModal({
                   onRemove={() => removeDetail(det._key)}
                   canRemove={details.length > 1}
                   products={selectableProducts}
-                  originalQty={originalQty}
+                  availableFor={availableForLine(det._key)}
                 />
               ))}
             </div>
@@ -406,8 +437,8 @@ interface DetailLineProps {
   onRemove: () => void
   canRemove: boolean
   products: RoastedCoffeeProduct[]
-  /** Unidades ya descontadas por esta venta, por detail_roasted_coffee_id */
-  originalQty: Record<number, number>
+  /** Disponible de un lote para ESTA línea, ya descontadas las demás */
+  availableFor: (product: RoastedCoffeeProduct) => number
 }
 
 function DetailLine({
@@ -417,7 +448,7 @@ function DetailLine({
   onRemove,
   canRemove,
   products,
-  originalQty,
+  availableFor,
 }: DetailLineProps) {
   const lineSub = detail.quantity * detail.unit_value
   const lineIva = lineSub * (detail.iva_percentage / 100)
@@ -426,13 +457,25 @@ function DetailLine({
   const selectedProduct = products.find(
     (p) => p.detail_id === detail.detail_roasted_coffee_id,
   )
-
-  // Disponible efectivo = stock actual + lo que esta venta ya tiene reservado
-  const availableFor = (p: RoastedCoffeeProduct) =>
-    p.remaining_quantity + (originalQty[p.detail_id] ?? 0)
   const selectedAvailable = selectedProduct
     ? availableFor(selectedProduct)
     : undefined
+
+  const options: PickerOption[] = stockFirst(products.map((product) => {
+    const free = availableFor(product)
+    const isSelected = product.detail_id === detail.detail_roasted_coffee_id
+    return {
+      value: product.detail_id,
+      label: lotLabel(product.roasted_coffee_id, product.variety, product.name),
+      description: `Proceso ${product.process_id}`,
+      meta: availability(free),
+      group: stockGroup(free),
+      // El lote de esta línea nunca se bloquea: hay que poder verlo
+      disabled: free <= 0 && !isSelected,
+      disabledReason: 'sin unidades libres en esta venta',
+      keywords: [product.variety ?? '', product.name],
+    }
+  }))
 
   return (
     <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 space-y-3">
@@ -456,20 +499,16 @@ function DetailLine({
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="col-span-2 lg:col-span-1">
           <FormField label="Producto" required>
-            <select
-              value={detail.detail_roasted_coffee_id || ''}
-              onChange={(e) =>
-                onChange('detail_roasted_coffee_id', Number(e.target.value))
-              }
-              className={inputCls}
-            >
-              <option value="" disabled>Selecciona un producto</option>
-              {products.map((p) => (
-                <option key={p.detail_id} value={p.detail_id}>
-                  {p.name} — {availableFor(p)} disponibles
-                </option>
-              ))}
-            </select>
+            <PickerField
+              value={detail.detail_roasted_coffee_id || null}
+              options={options}
+              onChange={(value) => onChange('detail_roasted_coffee_id', value)}
+              title="Producto / Lote"
+              placeholder="Selecciona un lote"
+              searchPlaceholder="Buscar por lote, variedad o presentación…"
+              emptyLabel="Sin lotes con unidades disponibles"
+              itemsLabel="lotes"
+            />
           </FormField>
         </div>
 

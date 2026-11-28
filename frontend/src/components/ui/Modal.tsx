@@ -82,8 +82,8 @@ export default function Modal<T>({
                   {field.header}
                 </label>
 
-                {/* SELECT con búsqueda (listas largas) */}
-                {field.type === "select" && field.searchable && (
+                {/* SELECT: siempre el selector en modal, con o sin buscador */}
+                {field.type === "select" && (
                   <PickerField
                     value={formData[field.accessor] as string | number}
                     options={(field.options ?? []).map((opt) => ({
@@ -97,29 +97,6 @@ export default function Modal<T>({
                     placeholder={`Seleccionar ${field.header.toLowerCase()}`}
                     searchPlaceholder={`Buscar ${field.header.toLowerCase()}…`}
                   />
-                )}
-
-                {/* SELECT */}
-                {field.type === "select" && !field.searchable && (
-                  <select
-                    value={formData[field.accessor] as string}
-                    onChange={(e) =>
-                      setFormData(
-                        (prev) =>
-                          ({
-                            ...prev,
-                            [field.accessor]: e.target.value,
-                          }) as T,
-                      )
-                    }
-                    className="text-sm border border-gray-200 rounded-xl px-4 py-3 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-[border-color,box-shadow] duration-150"
-                  >
-                    {field.options?.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
                 )}
 
                 {/* CHECK */}
