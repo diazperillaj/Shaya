@@ -45,6 +45,15 @@ class Sale(Base):
     iva: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
+    # Feria que generó esta venta al cerrarse (Fair.sale_id). Solo lectura:
+    # la feria es la dueña del vínculo.
+    fair = relationship(
+        "Fair",
+        primaryjoin="Fair.sale_id == Sale.id",
+        foreign_keys="Fair.sale_id",
+        uselist=False,
+        viewonly=True,
+    )
     customer = relationship("Customer", back_populates="sales")
     payment_method = relationship("PaymentMethod", back_populates="sales")
     user = relationship("User", back_populates="sales")

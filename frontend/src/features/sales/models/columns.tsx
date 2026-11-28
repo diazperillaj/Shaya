@@ -29,6 +29,16 @@ export const SaleColumns: ColumnDef<Sale>[] = [
   {
     accessorKey: 'customer_name',
     header: 'Cliente',
+    // Una feria no es un cliente: se distingue para que no se lea como tal
+    cell: ({ row, getValue }) => {
+      const name = getValue() as string
+      if (!row.original.fair_name) return name
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-amber-100 text-amber-800 border-amber-200">
+          {name}
+        </span>
+      )
+    },
   },
 
   {

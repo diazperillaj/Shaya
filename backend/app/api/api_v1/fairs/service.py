@@ -19,8 +19,10 @@ from app.api.api_v1.fairs.schema import (
 )
 from app.models.detail_roasted_coffe import DetailRoastedCoffee
 from app.models.detail_sale import DetailSale
+from app.models.expense_category import ExpenseCategory
 from app.models.fair import Fair, FairStatusEnum
 from app.models.fair_expense import ExpenseCategoryEnum, FairExpense
+from app.models.general_expense import GeneralExpense
 from app.models.fair_inventory import FairInventory
 from app.models.fair_product import FairProduct
 from app.models.fair_sale import FairSale
@@ -29,6 +31,15 @@ from app.models.payment_method import PaymentMethod
 from app.models.product import Product
 from app.models.sale import Sale, SaleStatusEnum
 from app.models.user import User
+
+# Categoría del catálogo de gastos que le corresponde a cada categoría de
+# gasto de feria, al pasarlo a gastos generales en el cierre.
+FAIR_EXPENSE_CATEGORY_NAMES = {
+    ExpenseCategoryEnum.food: "Alimentación",
+    ExpenseCategoryEnum.supplies: "Insumos",
+    ExpenseCategoryEnum.transport: "Transporte",
+    ExpenseCategoryEnum.other: "Otro",
+}
 
 
 class FairService:
@@ -481,6 +492,10 @@ class FairService:
             expense.description = payload.description
             expense.amount = payload.amount
             expense.expense_datetime = expense_dt
+            # Si la feria ya se cerró, su gasto vive también en gastos
+            # generales: hay que ponerlo al día.
+            if expense.general_expense is not None:
+                self._mirror_fair_expense(expense)
             self.db.commit()
         except SQLAlchemyError:
             self.db.rollback()
@@ -495,6 +510,8 @@ class FairService:
         expense = self._get_fair_expense_or_404(expense_id, fair_id)
 
         try:
+            # Si la feria ya se cerró, la FK CASCADE se lleva su espejo en
+            # gastos generales.
             self.db.delete(expense)
             self.db.commit()
         except SQLAlchemyError:
@@ -539,7 +556,13 @@ class FairService:
                 self.db.add(consolidated)
                 self.db.flush()
 
-            # 3. Seal the fair
+            # 3. Mirror the fair expenses into the company's expenses
+            for expense in fair.expenses:
+                self._mirror_fair_expense(expense)
+
+            self.db.flush()
+
+            # 4. Seal the fair
             fair.status = FairStatusEnum.closed
             fair.end_datetime = now
             if consolidated:
@@ -604,6 +627,54 @@ class FairService:
             self.db.add(detail)
 
         return sale
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # FAIR EXPENSES → GENERAL EXPENSES
+    # ═══════════════════════════════════════════════════════════════════════════
+
+    def _mirror_fair_expense(self, expense: FairExpense) -> None:
+        """
+        Pasa un gasto de feria a los gastos de la empresa: lo crea si no
+        tiene espejo (al cerrar la feria) o lo pone al día si ya lo tiene
+        (al editarlo después). La feria sigue siendo su dueña: en la pestaña
+        Gastos queda en solo lectura.
+        """
+        # La categoría se resuelve antes de tocar el espejo: crearla hace un
+        # flush, y un espejo a medio construir no pasaría los NOT NULL.
+        values = dict(
+            expense_date=expense.expense_datetime.date(),
+            amount=expense.amount,
+            category_id=self._expense_category_id(expense.category),
+            description=expense.description.strip(),
+        )
+
+        mirror = expense.general_expense
+        if mirror is None:
+            self.db.add(GeneralExpense(
+                fair_expense_id=expense.id,
+                created_by=expense.user_id,
+                **values,
+            ))
+            return
+
+        for field, value in values.items():
+            setattr(mirror, field, value)
+
+    def _expense_category_id(self, category: ExpenseCategoryEnum) -> int:
+        """Categoría del catálogo equivalente, creándola si aún no existe."""
+        name = FAIR_EXPENSE_CATEGORY_NAMES[category]
+        existing = (
+            self.db.query(ExpenseCategory)
+            .filter(func.lower(ExpenseCategory.name) == name.lower())
+            .first()
+        )
+        if existing:
+            return existing.id
+
+        created = ExpenseCategory(name=name)
+        self.db.add(created)
+        self.db.flush()
+        return created.id
 
     # ═══════════════════════════════════════════════════════════════════════════
     # REPORT

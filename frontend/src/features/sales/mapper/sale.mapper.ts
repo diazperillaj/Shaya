@@ -22,7 +22,12 @@ export const mapSaleDetailFromApi = (d: SaleDetailApiResponse): SaleDetail => ({
 export const mapSaleFromApi = (s: SaleApiResponse): Sale => ({
   id: s.id,
   customer_id: s.customer_id,
-  customer_name: s.customer?.person?.full_name ?? '—',
+  // La venta consolidada de una feria no tiene cliente: se identifica por
+  // la feria que la generó en vez de quedar como un guion suelto.
+  customer_name: s.fair
+    ? `Feria - ${s.fair.name}`
+    : s.customer?.person?.full_name ?? '—',
+  fair_name: s.fair?.name ?? undefined,
   customer_type: s.customer?.customerType ?? '—',
   customer_city: s.customer?.city ?? '—',
   user_id: s.user_id,

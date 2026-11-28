@@ -30,6 +30,7 @@ class SaleService:
                 joinedload(Sale.customer).joinedload(Customer.person),
                 joinedload(Sale.user).joinedload(User.person),
                 joinedload(Sale.payment_method),
+                joinedload(Sale.fair),
             )
         )
         if search:
@@ -47,6 +48,7 @@ class SaleService:
                 joinedload(Sale.customer).joinedload(Customer.person),
                 joinedload(Sale.user).joinedload(User.person),
                 joinedload(Sale.payment_method),
+                joinedload(Sale.fair),
                 joinedload(Sale.details)
                     .joinedload(DetailSale.detail_roasted_coffee)
                     .joinedload(DetailRoastedCoffee.product),

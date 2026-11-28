@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from "react";
 import type { TableField } from "../../models/common";
 import { Pencil, X, Check, Trash2, Eye, EyeOff } from "lucide-react";
+import { PickerField } from "./PickerModal";
 
 type ModalMode = "add" | "edit";
 
@@ -81,8 +82,25 @@ export default function Modal<T>({
                   {field.header}
                 </label>
 
+                {/* SELECT con búsqueda (listas largas) */}
+                {field.type === "select" && field.searchable && (
+                  <PickerField
+                    value={formData[field.accessor] as string | number}
+                    options={(field.options ?? []).map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                    onChange={(value) =>
+                      setFormData((prev) => ({ ...prev, [field.accessor]: value }) as T)
+                    }
+                    title={field.header}
+                    placeholder={`Seleccionar ${field.header.toLowerCase()}`}
+                    searchPlaceholder={`Buscar ${field.header.toLowerCase()}…`}
+                  />
+                )}
+
                 {/* SELECT */}
-                {field.type === "select" && (
+                {field.type === "select" && !field.searchable && (
                   <select
                     value={formData[field.accessor] as string}
                     onChange={(e) =>

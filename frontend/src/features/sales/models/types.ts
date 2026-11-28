@@ -73,10 +73,18 @@ export interface SaleDetailApiResponse {
 
 // ─── Sale ─────────────────────────────────────────────────────────────────────
 
+export interface FairApi {
+  id: number
+  name: string
+}
+
 export interface Sale {
   id: number
   customer_id: number
+  /** Nombre del cliente, o "Feria - <nombre>" si la generó el cierre de una feria */
   customer_name: string
+  /** Solo las ventas consolidadas de una feria */
+  fair_name?: string
   customer_type: string
   customer_city: string
   user_id: number
@@ -100,6 +108,7 @@ export interface SaleApiResponse {
   user?: UserApi
   payment_method_id?: number | null
   payment_method?: PaymentMethodApi | null
+  fair?: FairApi | null
   sale_date: string
   status: string
   observations?: string

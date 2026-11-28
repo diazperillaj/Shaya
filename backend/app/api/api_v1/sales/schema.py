@@ -32,6 +32,13 @@ class PaymentMethodBasicResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class FairBasicResponse(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UserBasicResponse(BaseModel):
     id: int
     username: str
@@ -125,6 +132,8 @@ class SaleResponse(BaseModel):
     user: Optional[UserBasicResponse] = None
     payment_method_id: Optional[int] = None
     payment_method: Optional[PaymentMethodBasicResponse] = None
+    # Venta consolidada generada al cerrar una feria (en vez de un cliente)
+    fair: Optional[FairBasicResponse] = None
     sale_date: date
     status: str
     observations: Optional[str] = None

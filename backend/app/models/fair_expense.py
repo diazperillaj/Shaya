@@ -37,7 +37,13 @@ class FairExpense(Base):
 
     fair = relationship("Fair", back_populates="expenses")
     user = relationship("User", back_populates="fair_expenses")
-    # Espejo en gastos generales, creado al cerrar la feria (ver GeneralExpense)
+    # Espejo en gastos generales, creado al cerrar la feria (ver
+    # GeneralExpense). Al borrar el gasto de la feria, su espejo se va con
+    # él: lo hace la FK CASCADE de la base (passive_deletes), no el ORM.
     general_expense = relationship(
-        "GeneralExpense", back_populates="fair_expense", uselist=False
+        "GeneralExpense",
+        back_populates="fair_expense",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
