@@ -27,6 +27,7 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/token"),
     ("POST", "/api/v1/auth/logout"),
+    ("GET", "/api/v1/health"),
 }
 
 ROUTES = sorted(
@@ -36,7 +37,7 @@ ROUTES = sorted(
     for method in route.methods
 )
 PRIVATE_ROUTES = [r for r in ROUTES if r not in PUBLIC_ROUTES]
-BUSINESS_ROUTES = [r for r in ROUTES if not r[1].startswith((AUTH_PREFIX, FARM_PREFIX))]
+BUSINESS_ROUTES = [r for r in PRIVATE_ROUTES if not r[1].startswith((AUTH_PREFIX, FARM_PREFIX))]
 FARM_ROUTES = [r for r in ROUTES if r[1].startswith(FARM_PREFIX)]
 
 
