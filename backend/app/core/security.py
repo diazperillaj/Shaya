@@ -33,7 +33,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 from datetime import datetime, timedelta
-from jose import jwt, JWTError
+
+import jwt
 
 SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = "HS256"
@@ -52,7 +53,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 def decode_token(token: str) -> dict | None:
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 

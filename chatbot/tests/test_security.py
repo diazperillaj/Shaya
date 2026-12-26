@@ -8,9 +8,9 @@ necesita base de datos.
 
 from types import SimpleNamespace
 
+import jwt
 import pytest
 from fastapi import HTTPException
-from jose import jwt
 from starlette.requests import Request
 
 from app.core import security
