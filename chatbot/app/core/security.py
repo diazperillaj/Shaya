@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
+import jwt
 from fastapi import HTTPException, Request
-from jose import JWTError, jwt
 from sqlalchemy import text
 
 from app.core.config import settings
@@ -26,7 +26,7 @@ class CurrentUser:
 def decode_token(token: str) -> dict | None:
     try:
         return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 

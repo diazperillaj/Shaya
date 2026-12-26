@@ -39,7 +39,7 @@ services:
       DB_NAME: shaya_test
       DB_USER: shaya_test
       DB_PASSWORD: shaya_test
-      SECRET_KEY: test-secret-key
+      SECRET_KEY: test-secret-key-only-for-the-test-suite
       FRONTEND_URL: http://localhost:5173
       PYTHONDONTWRITEBYTECODE: 1
     depends_on:
@@ -62,7 +62,7 @@ services:
       BUSINESS_DB_PASSWORD: unused
       CHAT_DB_USER: unused
       CHAT_DB_PASSWORD: unused
-      SECRET_KEY: test-secret-key
+      SECRET_KEY: test-secret-key-only-for-the-test-suite
       FRONTEND_URL: http://localhost:5173
       LLM_API_KEY: unused
       PYTHONDONTWRITEBYTECODE: 1
