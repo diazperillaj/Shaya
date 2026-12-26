@@ -128,7 +128,7 @@ CREATE SCHEMA IF NOT EXISTS chat AUTHORIZATION chatbot_app;
 chatbot/
 ├── Dockerfile
 ├── requirements.txt              # fastapi, uvicorn, sqlalchemy, alembic, psycopg2-binary,
-│                                 # pydantic-settings, openai, pandas, redis, python-jose
+│                                 # pydantic-settings, openai, pandas, redis, PyJWT
 ├── alembic.ini                   # version_table_schema = chat
 ├── alembic/versions/
 ├── scripts/init_db_roles.sql
