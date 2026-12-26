@@ -12,6 +12,9 @@ backend/data/
 *.xlsx
 shaya_datos.md
 
+# Registro y bloqueo del despliegue (scripts/deploy.sh)
+.deploy/
+
 # Herramientas locales
 .claude/
 
