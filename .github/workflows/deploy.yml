@@ -1,0 +1,120 @@
+# Despliegue a producción. Cuando el CI publica una versión de main, queda en
+# espera de aprobación (entorno «production»). El servidor no está abierto a
+# internet: se llega por Tailscale y solo se puede ejecutar scripts/deploy.sh.
+# Configuración inicial y problemas comunes: docs/despliegue.md
+name: Desplegar
+
+# Sin «concurrency»: una versión sin aprobar bloquearía a las siguientes. El
+# script ya impide dos despliegues a la vez.
+on: # zizmor: ignore[concurrency-limits]
+  workflow_run: # zizmor: ignore[dangerous-triggers] solo push a main; no descarga ni ejecuta código
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # A mano: para repetir un despliegue o volver a una versión anterior
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión (sha-1a2b3c4). Vacío, la última de main
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/diazperillaj/shaya
+
+jobs:
+  version:
+    name: Elegir versión
+    # Un PR desde un fork también puede llamarse «main»: solo valen los push
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+    steps:
+      - name: Buscar las imágenes publicadas
+        id: pick
+        env:
+          REQUESTED: ${{ inputs.version }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$CI_SHA" ]; then
+            tag="sha-${CI_SHA::7}"
+          elif [ -n "$REQUESTED" ]; then
+            tag="$REQUESTED"
+          else
+            revision=$(docker buildx imagetools inspect "$IMAGE-web:main" \
+              --format '{{index .Image.Config.Labels "org.opencontainers.image.revision"}}')
+            tag="sha-${revision::7}"
+          fi
+          if ! [[ "$tag" =~ ^sha-[0-9a-f]{7}$ ]]; then
+            echo "::error::Versión no válida; se espera sha-1a2b3c4"
+            exit 1
+          fi
+
+          for service in backend chatbot web; do
+            if ! docker buildx imagetools inspect "$IMAGE-$service:$tag" > /dev/null; then
+              # Un cambio que no toca el sistema (p. ej. solo la app móvil) no publica
+              if [ -n "$CI_SHA" ]; then
+                echo "::notice::$tag no publicó imágenes: no hay nada que desplegar"
+                exit 0
+              fi
+              echo "::error::No existe shaya-$service:$tag"
+              exit 1
+            fi
+          done
+          echo "Versión: $tag" >> "$GITHUB_STEP_SUMMARY"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  production:
+    name: Producción
+    needs: version
+    if: needs.version.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      id-token: write # identificarse ante Tailscale sin guardar una clave
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      # Se pudo aprobar tarde, con otra versión ya publicada
+      - name: Comprobar que sigue siendo la última
+        if: github.event_name == 'workflow_run'
+        run: |
+          digest() { docker buildx imagetools inspect "$IMAGE-web:$1" --format '{{.Manifest.Digest}}'; }
+          wanted=$(digest "$TAG")
+          latest=$(digest main)
+          if [ "$wanted" != "$latest" ]; then
+            echo "::error::Hay una versión más nueva: aprueba esa o despliega $TAG a mano"
+            exit 1
+          fi
+
+      - name: Entrar a la red privada
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ secrets.DEPLOY_HOST }}
+
+      - name: Desplegar
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USERNAME: ${{ secrets.DEPLOY_USER }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/known_hosts"
+          ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+            "$USERNAME@$HOST" "$TAG"
+      - name: Borrar la llave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key"

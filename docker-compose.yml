@@ -1,3 +1,5 @@
+# En el servidor, IMAGE_TAG (en .env) indica la versión publicada en uso y la
+# escribe scripts/deploy.sh. Sin ella, las imágenes se construyen aquí.
 services:
   db:
     image: postgres:16-alpine
@@ -17,6 +19,7 @@ services:
       retries: 10
 
   backend:
+    image: ghcr.io/diazperillaj/shaya-backend:${IMAGE_TAG:-local}
     build: ./backend
     restart: unless-stopped
     environment:
@@ -42,6 +45,7 @@ services:
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
 
   chatbot:
+    image: ghcr.io/diazperillaj/shaya-chatbot:${IMAGE_TAG:-local}
     build: ./chatbot
     restart: unless-stopped
     environment:
@@ -73,6 +77,7 @@ services:
         condition: service_started
 
   web:
+    image: ghcr.io/diazperillaj/shaya-web:${IMAGE_TAG:-local}
     build: ./frontend
     restart: unless-stopped
     # Loopback: acceso local/debug por http://localhost:8080.
