@@ -99,6 +99,9 @@ ghcr.io/diazperillaj/shaya-backend | shaya-chatbot | shaya-web
 El estado de los servicios se consulta en `/api/v1/health` (backend) y
 `/chat/health` (chatbot): responden 503 si falla alguna dependencia.
 
+Producción se actualiza desde GitHub, con aprobación previa y respaldo de la base:
+ver [docs/despliegue.md](docs/despliegue.md).
+
 `develop` y `main` están protegidas: solo reciben cambios por PR y con el CI en
 verde. Si se fusiona en `main` un parche de seguridad de Dependabot, hay que
 llevarlo después a `develop` con un PR de `main` a `develop`.
