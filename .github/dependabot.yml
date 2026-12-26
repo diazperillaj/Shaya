@@ -1,0 +1,62 @@
+# Dependencias: solo se proponen correcciones de seguridad, en un PR por
+# proyecto. `open-pull-requests-limit: 0` apaga las actualizaciones rutinarias
+# sin afectar las de seguridad, que se activan en la configuración del repositorio.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      backend-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    # El modelo de calidad solo carga con las versiones con que se entrenó:
+    # subirlas exige reentrenarlo. Las alertas siguen apareciendo en GitHub.
+    ignore:
+      - dependency-name: scikit-learn
+      - dependency-name: numpy
+
+  - package-ecosystem: pip
+    directory: /chatbot
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      chatbot-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      frontend-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /mobile
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      mobile-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # Las acciones están fijadas por SHA: sin esto se quedarían congeladas
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

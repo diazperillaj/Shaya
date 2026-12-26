@@ -1,9 +1,16 @@
 # Secretos y datos
 .env
+.env.*
+!.env.example
+*.jks
+*.keystore
 *.sql
+# Roles de la base del asistente: código, sin claves
+!chatbot/scripts/init_db_roles.sql
 *.dump
 backend/data/
 *.xlsx
+shaya_datos.md
 
 # Herramientas locales
 .claude/
