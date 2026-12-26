@@ -62,6 +62,34 @@ npm install
 npm run dev        # http://localhost:5173 (proxy /api -> :8000, /chat -> :8005)
 ```
 
+## Pruebas e integración continua
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests            # backend
+docker compose -f docker-compose.test.yml run --rm chatbot-tests    # chatbot
+docker compose -f docker-compose.test.yml down
+```
+
+Los cambios llegan a `main` pasando por `develop`:
+
+```text
+rama de trabajo → PR a develop → PR a main
+```
+
+Cada PR y cada fusión ejecutan [el CI](.github/workflows/ci.yml) en GitHub
+Actions, solo sobre las partes que cambiaron:
+
+| Parte | Qué revisa |
+|---|---|
+| Backend | pytest contra un Postgres efímero |
+| Chatbot | pytest |
+| Frontend | Tipos y compilación; el lint es informativo |
+| Móvil | Pruebas unitarias y compilación del APK de depuración |
+| Sistema completo | Construye las imágenes de producción, arranca todo con una base vacía y comprueba que respondan la web, la API y el asistente |
+
+Si se fusiona en `main` un parche de seguridad de Dependabot, hay que llevarlo
+después a `develop` (`git switch develop && git merge main`).
+
 ## Despliegue con Docker
 
 ```bash
