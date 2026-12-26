@@ -1,0 +1,228 @@
+# Integración continua: prueba cada parte del sistema que haya cambiado.
+# Flujo: rama de trabajo → PR a develop → PR a main.
+# Las pruebas usan los mismos archivos de Docker que en el equipo de desarrollo.
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  # Ejecución manual: prueba todo
+  workflow_dispatch:
+
+# Sin permisos por defecto; cada job pide solo lo que necesita
+permissions: {}
+
+# Un push nuevo cancela la ejecución anterior de la misma rama
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detectar cambios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # consultar la última ejecución correcta
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      chatbot: ${{ steps.detect.outputs.chatbot }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+      system: ${{ steps.detect.outputs.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Un PR se compara con su rama destino. En develop y main se compara con
+      # el último commit que pasó el CI, no con el push anterior: así una parte
+      # rota se vuelve a probar hasta que se corrija.
+      - name: Comparar con la última versión correcta
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case "$EVENT" in
+            pull_request) base=$(git merge-base "$PR_BASE" HEAD) ;;
+            push)
+              base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+                --branch "$GITHUB_REF_NAME" --event push --status success \
+                --limit 1 --json headSha --jq '.[0].headSha // empty')
+              ;;
+            *) base="" ;;
+          esac
+
+          # Sin punto de comparación válido se prueba todo
+          if [ -n "$base" ] && git merge-base --is-ancestor "$base" HEAD; then
+            echo "Cambios desde $base:"
+            git diff --name-only --no-renames "$base" HEAD | tee changed.txt
+            all=false
+          else
+            echo "Sin punto de comparación: se prueba todo"
+            : > changed.txt
+            all=true
+          fi
+
+          detect() {
+            if [ "$all" = true ] || grep -qE "^($2|\.github/workflows/ci\.yml$)" changed.txt; then
+              echo "$1=true"
+            else
+              echo "$1=false"
+            fi | tee -a "$GITHUB_OUTPUT"
+          }
+          detect backend  'backend/|docker-compose\.test\.yml$'
+          detect chatbot  'chatbot/|docker-compose\.test\.yml$'
+          detect frontend 'frontend/'
+          detect mobile   'mobile/'
+          detect system   'backend/|chatbot/|frontend/|docker-compose\.yml$|\.env\.example$'
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pruebas
+        run: docker compose -f docker-compose.test.yml run --rm tests
+
+  chatbot:
+    name: Chatbot
+    needs: changes
+    if: needs.changes.outputs.chatbot == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pruebas
+        run: docker compose -f docker-compose.test.yml run --rm chatbot-tests
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tipos y compilación
+        run: docker build --target build -t shaya-frontend-check ./frontend
+      # Informativo hasta corregir los errores existentes; después, quitar
+      # continue-on-error para que bloquee.
+      - name: Lint (informativo)
+        continue-on-error: true
+        run: docker run --rm shaya-frontend-check npm run lint
+
+  mobile:
+    name: Móvil
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # La versión que pide mobile/gradle/gradle-daemon-jvm.properties
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+      - name: Pruebas y compilación
+        working-directory: mobile
+        run: sh ./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug
+
+  # Construye las imágenes de producción y arranca el sistema completo desde
+  # cero, con una base vacía y las credenciales de ejemplo
+  system:
+    name: Sistema completo
+    needs: changes
+    if: needs.changes.outputs.system == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir las imágenes de producción
+        run: |
+          cp .env.example .env
+          docker network create proxy
+          docker compose build
+      - name: Arrancar con una base vacía
+        run: |
+          docker compose up -d --wait db
+          docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 \
+            -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            -v ro_pass="$POSTGRES_PASSWORD" -v app_pass="$POSTGRES_PASSWORD" -f -' \
+            < chatbot/scripts/init_db_roles.sql
+          docker compose up -d
+      # Por la entrada real (nginx): web, API y asistente con sus dependencias
+      - name: Verificar que responde
+        run: |
+          for path in / /api/v1 /chat/health; do
+            echo "── $path"
+            curl -fsS --retry 30 --retry-delay 2 --retry-all-errors \
+              -o response.txt "http://localhost:8080$path"
+            head -c 300 response.txt; echo
+          done
+      - name: Registros de los servicios
+        if: failure()
+        run: docker compose logs --no-color --tail 100
+
+  # Resultado único del CI: correcto si nada falló (lo que no cambió se omite)
+  result:
+    name: Resultado
+    needs: [changes, backend, chatbot, frontend, mobile, system]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Dependabot abre los parches de seguridad directamente contra main
+      - name: Comprobar que a main solo se llega desde develop
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD: ${{ github.head_ref }}
+        run: |
+          case "$HEAD" in
+            develop | dependabot/*) ;;
+            *)
+              echo "::error::Los cambios pasan primero por develop"
+              exit 1
+              ;;
+          esac
+      - name: Revisar los resultados
+        if: always()
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          if [ "$FAILED" = true ]; then
+            echo "::error::Al menos una parte del CI falló o se canceló"
+            exit 1
+          fi
+          echo "Todo correcto"
