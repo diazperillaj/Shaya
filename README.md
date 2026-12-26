@@ -87,6 +87,18 @@ Actions, solo sobre las partes que cambiaron:
 | Móvil | Pruebas unitarias y compilación del APK de depuración |
 | Sistema completo | Construye las imágenes de producción, arranca todo con una base vacía y comprueba que respondan la web, la API y el asistente |
 
+Al fusionar en `develop` o `main`, las imágenes que pasaron «Sistema completo»
+se publican en GitHub Container Registry, sin volver a construirlas:
+
+```text
+ghcr.io/diazperillaj/shaya-backend | shaya-chatbot | shaya-web
+  :sha-<commit>        versión fija
+  :develop  :main      la más reciente de cada rama
+```
+
+El estado de los servicios se consulta en `/api/v1/health` (backend) y
+`/chat/health` (chatbot): responden 503 si falla alguna dependencia.
+
 `develop` y `main` están protegidas: solo reciben cambios por PR y con el CI en
 verde. Si se fusiona en `main` un parche de seguridad de Dependabot, hay que
 llevarlo después a `develop` con un PR de `main` a `develop`.
