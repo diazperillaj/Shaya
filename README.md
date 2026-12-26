@@ -87,8 +87,9 @@ Actions, solo sobre las partes que cambiaron:
 | Móvil | Pruebas unitarias y compilación del APK de depuración |
 | Sistema completo | Construye las imágenes de producción, arranca todo con una base vacía y comprueba que respondan la web, la API y el asistente |
 
-Si se fusiona en `main` un parche de seguridad de Dependabot, hay que llevarlo
-después a `develop` (`git switch develop && git merge main`).
+`develop` y `main` están protegidas: solo reciben cambios por PR y con el CI en
+verde. Si se fusiona en `main` un parche de seguridad de Dependabot, hay que
+llevarlo después a `develop` con un PR de `main` a `develop`.
 
 ## Despliegue con Docker
 
