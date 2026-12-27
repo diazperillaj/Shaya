@@ -30,6 +30,7 @@ export const makeFairColumns = (
   {
     accessorKey: 'status',
     header: 'Estado',
+    meta: { card: 'badge' },
     cell: ({ getValue }) => {
       const s = getValue() as FairStatus
       return (
@@ -52,6 +53,7 @@ export const makeFairColumns = (
   {
     accessorKey: 'netProfit',
     header: 'Ganancia',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => {
       const v = getValue() as number
       return <span className={v >= 0 ? 'text-emerald-700 font-semibold' : 'text-red-600 font-semibold'}>{fmtCOP(v)}</span>

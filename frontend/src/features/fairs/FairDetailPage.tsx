@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CirclePlus, Lock, Package, ShoppingBag, Receipt, Pencil } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
+import CollectionView from '../../components/ui/CollectionView'
+import Pager from '../../components/ui/Pager'
+import RecordCard from '../../components/ui/RecordCard'
+import ViewToggle from '../../components/ui/ViewToggle'
+import { useCollectionView } from '../../components/ui/useCollectionView'
+import { usePagination } from '../../hooks/usePagination'
 import FairSaleModal from './components/FairSaleModal'
 import {
   createFairInventory, updateFairInventory, deleteFairInventory,
@@ -31,12 +37,28 @@ const fmtCOP = (n: number) =>
 const fmtDT = (iso: string) =>
   new Date(iso).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
 
+const CARD_BUTTON =
+  'rounded-lg bg-emerald-900 px-3 py-1 text-sm font-medium text-white shadow-sm transition-[transform,background-color] duration-150 ease-out hover:bg-emerald-800 active:scale-[0.97]'
+
 const EXPENSE_OPTIONS = [
   { value: 'food', label: 'Alimentación' },
   { value: 'supplies', label: 'Insumos' },
   { value: 'transport', label: 'Transporte' },
   { value: 'other', label: 'Otros' },
 ]
+
+/** Cuánto se vendió de lo que se llevó a la feria */
+function SoldBar({ inventory }: { inventory: FairInventory }) {
+  const pct = inventory.initialQuantity > 0 ? (inventory.soldQuantity / inventory.initialQuantity) * 100 : 0
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-16 bg-gray-200 rounded-full h-1.5">
+        <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-xs text-gray-600">{pct.toFixed(0)}%</span>
+    </div>
+  )
+}
 
 export default function FairDetailPage({ fair, products, fairProducts, isAdmin, onBack, onFairUpdated }: Props) {
   const [tab, setTab] = useState<Tab>('sales')
@@ -52,6 +74,14 @@ export default function FairDetailPage({ fair, products, fairProducts, isAdmin, 
   useEffect(() => {
     fetchPaymentMethods().then(setPaymentMethods).catch(() => setPaymentMethods([]))
   }, [])
+
+  // De a 10 por página, como tabla o como cards
+  const salesView = useCollectionView('fair_sales')
+  const expensesView = useCollectionView('fair_expenses')
+  const inventoryView = useCollectionView('fair_inventory')
+  const shownSales = usePagination(fair.fairSales)
+  const shownExpenses = usePagination(fair.expenses)
+  const shownInventory = usePagination(fair.inventory)
 
   const isOpen = fair.status === 'open'
 
@@ -229,170 +259,240 @@ export default function FairDetailPage({ fair, products, fairProducts, isAdmin, 
           {/* ── Sales tab ── */}
           {tab === 'sales' && (
             <div className="flex flex-col gap-4">
-              {isOpen && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-gray-500">{fair.fairSales.length} venta{fair.fairSales.length !== 1 ? 's' : ''} registrada{fair.fairSales.length !== 1 ? 's' : ''}</p>
-                  <button onClick={() => setAddingSale(true)}
-                    className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
-                    <CirclePlus className="w-4 h-4" /> Registrar venta
-                  </button>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <p className="text-sm text-gray-500">{fair.fairSales.length} venta{fair.fairSales.length !== 1 ? 's' : ''} registrada{fair.fairSales.length !== 1 ? 's' : ''}</p>
+                <div className="flex items-center gap-2">
+                  {fair.fairSales.length > 0 && <ViewToggle state={salesView} />}
+                  {isOpen && (
+                    <button onClick={() => setAddingSale(true)}
+                      className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
+                      <CirclePlus className="w-4 h-4" /> Registrar venta
+                    </button>
+                  )}
                 </div>
-              )}
+              </div>
               {fair.fairSales.length === 0 ? (
                 <p className="text-center text-gray-400 text-sm py-8">No hay ventas registradas</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-100">
-                        {['#', 'Producto', 'Fecha', 'Cantidad', 'Precio unit.', 'Total', ''].map(h => (
-                          <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fair.fairSales.map(s => (
-                        <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                          <td className="py-2.5 pr-4 text-gray-400 text-xs">{s.id}</td>
-                          <td className="py-2.5 pr-4 font-medium text-gray-800">{s.productName}</td>
-                          <td className="py-2.5 pr-4 text-gray-500">{fmtDT(s.saleDatetime)}</td>
-                          <td className="py-2.5 pr-4 text-center font-semibold">{s.quantity}</td>
-                          <td className="py-2.5 pr-4 text-gray-600">{fmtCOP(s.unitValue)}</td>
-                          <td className="py-2.5 pr-4 font-bold text-emerald-800">{fmtCOP(s.total)}</td>
-                          <td className="py-2.5 pr-4">
-                            {isOpen && isAdmin && (
-                              <div className="flex gap-1">
-                                <button onClick={() => setEditingSale(s)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-gray-200">
-                        <td colSpan={5} className="pt-2.5 pr-4 text-sm font-semibold text-gray-700">Total</td>
-                        <td className="pt-2.5 pr-4 font-bold text-emerald-900 text-base">{fmtCOP(fair.totalSales)}</td>
-                        <td />
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                <CollectionView
+                  state={salesView}
+                  renderTable={() => (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-100">
+                            {['#', 'Producto', 'Fecha', 'Cantidad', 'Precio unit.', 'Total', ''].map(h => (
+                              <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shownSales.visible.map(s => (
+                            <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                              <td className="py-2.5 pr-4 text-gray-400 text-xs">{s.id}</td>
+                              <td className="py-2.5 pr-4 font-medium text-gray-800">{s.productName}</td>
+                              <td className="py-2.5 pr-4 text-gray-500">{fmtDT(s.saleDatetime)}</td>
+                              <td className="py-2.5 pr-4 text-center font-semibold">{s.quantity}</td>
+                              <td className="py-2.5 pr-4 text-gray-600">{fmtCOP(s.unitValue)}</td>
+                              <td className="py-2.5 pr-4 font-bold text-emerald-800">{fmtCOP(s.total)}</td>
+                              <td className="py-2.5 pr-4">
+                                {isOpen && isAdmin && (
+                                  <div className="flex gap-1">
+                                    <button onClick={() => setEditingSale(s)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr className="border-t-2 border-gray-200">
+                            <td colSpan={5} className="pt-2.5 pr-4 text-sm font-semibold text-gray-700">Total</td>
+                            <td className="pt-2.5 pr-4 font-bold text-emerald-900 text-base">{fmtCOP(fair.totalSales)}</td>
+                            <td />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  )}
+                  renderCards={() =>
+                    shownSales.visible.map(s => (
+                      <RecordCard
+                        key={s.id}
+                        eyebrow={`#${s.id}`}
+                        title={s.productName}
+                        fields={[
+                          { label: 'Fecha', value: fmtDT(s.saleDatetime), wide: true },
+                          { label: 'Cantidad', value: s.quantity },
+                          { label: 'Precio unit.', value: fmtCOP(s.unitValue) },
+                        ]}
+                        highlight={{ label: 'Total', value: <span className="text-emerald-800">{fmtCOP(s.total)}</span> }}
+                        actions={isOpen && isAdmin && (
+                          <button type="button" onClick={() => setEditingSale(s)} className={CARD_BUTTON}>Editar</button>
+                        )}
+                      />
+                    ))
+                  }
+                />
               )}
+              <Pager state={shownSales} />
             </div>
           )}
 
           {/* ── Expenses tab ── */}
           {tab === 'expenses' && (
             <div className="flex flex-col gap-4">
-              {isOpen && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-gray-500">{fair.expenses.length} gasto{fair.expenses.length !== 1 ? 's' : ''} registrado{fair.expenses.length !== 1 ? 's' : ''}</p>
-                  <button onClick={() => setAddingExp(true)}
-                    className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
-                    <CirclePlus className="w-4 h-4" /> Registrar gasto
-                  </button>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <p className="text-sm text-gray-500">{fair.expenses.length} gasto{fair.expenses.length !== 1 ? 's' : ''} registrado{fair.expenses.length !== 1 ? 's' : ''}</p>
+                <div className="flex items-center gap-2">
+                  {fair.expenses.length > 0 && <ViewToggle state={expensesView} />}
+                  {isOpen && (
+                    <button onClick={() => setAddingExp(true)}
+                      className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
+                      <CirclePlus className="w-4 h-4" /> Registrar gasto
+                    </button>
+                  )}
                 </div>
-              )}
+              </div>
               {fair.expenses.length === 0 ? (
                 <p className="text-center text-gray-400 text-sm py-8">No hay gastos registrados</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-100">
-                        {['#', 'Categoría', 'Descripción', 'Fecha', 'Monto', ''].map(h => (
-                          <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fair.expenses.map(e => (
-                        <tr key={e.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                          <td className="py-2.5 pr-4 text-gray-400 text-xs">{e.id}</td>
-                          <td className="py-2.5 pr-4">
-                            <span className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded-full font-medium">{e.categoryLabel}</span>
-                          </td>
-                          <td className="py-2.5 pr-4 text-gray-700">{e.description}</td>
-                          <td className="py-2.5 pr-4 text-gray-500">{fmtDT(e.expenseDatetime)}</td>
-                          <td className="py-2.5 pr-4 font-bold text-red-700">{fmtCOP(e.amount)}</td>
-                          <td className="py-2.5 pr-4">
-                            {isOpen && isAdmin && (
-                              <button onClick={() => setEditingExp(e)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-gray-200">
-                        <td colSpan={4} className="pt-2.5 pr-4 text-sm font-semibold text-gray-700">Total gastos</td>
-                        <td className="pt-2.5 pr-4 font-bold text-red-800 text-base">{fmtCOP(fair.totalExpenses)}</td>
-                        <td />
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                <CollectionView
+                  state={expensesView}
+                  renderTable={() => (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-100">
+                            {['#', 'Categoría', 'Descripción', 'Fecha', 'Monto', ''].map(h => (
+                              <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shownExpenses.visible.map(e => (
+                            <tr key={e.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                              <td className="py-2.5 pr-4 text-gray-400 text-xs">{e.id}</td>
+                              <td className="py-2.5 pr-4">
+                                <span className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded-full font-medium">{e.categoryLabel}</span>
+                              </td>
+                              <td className="py-2.5 pr-4 text-gray-700">{e.description}</td>
+                              <td className="py-2.5 pr-4 text-gray-500">{fmtDT(e.expenseDatetime)}</td>
+                              <td className="py-2.5 pr-4 font-bold text-red-700">{fmtCOP(e.amount)}</td>
+                              <td className="py-2.5 pr-4">
+                                {isOpen && isAdmin && (
+                                  <button onClick={() => setEditingExp(e)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr className="border-t-2 border-gray-200">
+                            <td colSpan={4} className="pt-2.5 pr-4 text-sm font-semibold text-gray-700">Total gastos</td>
+                            <td className="pt-2.5 pr-4 font-bold text-red-800 text-base">{fmtCOP(fair.totalExpenses)}</td>
+                            <td />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  )}
+                  renderCards={() =>
+                    shownExpenses.visible.map(e => (
+                      <RecordCard
+                        key={e.id}
+                        eyebrow={`#${e.id}`}
+                        title={e.description}
+                        badge={<span className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded-full font-medium">{e.categoryLabel}</span>}
+                        fields={[{ label: 'Fecha', value: fmtDT(e.expenseDatetime), wide: true }]}
+                        highlight={{ label: 'Monto', value: <span className="text-red-700">{fmtCOP(e.amount)}</span> }}
+                        actions={isOpen && isAdmin && (
+                          <button type="button" onClick={() => setEditingExp(e)} className={CARD_BUTTON}>Editar</button>
+                        )}
+                      />
+                    ))
+                  }
+                />
               )}
+              <Pager state={shownExpenses} />
             </div>
           )}
 
           {/* ── Inventory tab ── */}
           {tab === 'inventory' && (
             <div className="flex flex-col gap-4">
-              {isOpen && (
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-gray-500">{fair.inventory.length} lote{fair.inventory.length !== 1 ? 's' : ''} asignado{fair.inventory.length !== 1 ? 's' : ''}</p>
-                  <button onClick={() => setAddingInv(true)}
-                    className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
-                    <CirclePlus className="w-4 h-4" /> Asignar inventario
-                  </button>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <p className="text-sm text-gray-500">{fair.inventory.length} lote{fair.inventory.length !== 1 ? 's' : ''} asignado{fair.inventory.length !== 1 ? 's' : ''}</p>
+                <div className="flex items-center gap-2">
+                  {fair.inventory.length > 0 && <ViewToggle state={inventoryView} />}
+                  {isOpen && (
+                    <button onClick={() => setAddingInv(true)}
+                      className="flex items-center gap-2 bg-emerald-900 hover:bg-emerald-950 text-white px-4 py-2 rounded-xl text-sm font-medium transition duration-150 ease-out">
+                      <CirclePlus className="w-4 h-4" /> Asignar inventario
+                    </button>
+                  )}
                 </div>
-              )}
+              </div>
               {fair.inventory.length === 0 ? (
                 <p className="text-center text-gray-400 text-sm py-8">No hay inventario asignado a esta feria</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-100">
-                        {['Producto', 'Inicial', 'Vendido', 'Remanente', '% Vendido', 'Precio ref.', ''].map(h => (
-                          <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fair.inventory.map(inv => {
-                        const pct = inv.initialQuantity > 0 ? (inv.soldQuantity / inv.initialQuantity) * 100 : 0
-                        return (
-                          <tr key={inv.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                            <td className="py-2.5 pr-4 font-medium text-gray-800">{inv.productName}</td>
-                            <td className="py-2.5 pr-4 text-gray-600">{inv.initialQuantity}</td>
-                            <td className="py-2.5 pr-4 text-emerald-700 font-semibold">{inv.soldQuantity}</td>
-                            <td className="py-2.5 pr-4 text-gray-600">{inv.remainingQuantity}</td>
-                            <td className="py-2.5 pr-4">
-                              <div className="flex items-center gap-2">
-                                <div className="w-16 bg-gray-200 rounded-full h-1.5">
-                                  <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${pct}%` }} />
-                                </div>
-                                <span className="text-xs text-gray-600">{pct.toFixed(0)}%</span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 pr-4 text-gray-600">{fmtCOP(inv.unitValue)}</td>
-                            <td className="py-2.5 pr-4">
-                              {isOpen && isAdmin && (
-                                <div className="flex gap-1">
-                                  <button onClick={() => setEditingInv(inv)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
-                                </div>
-                              )}
-                            </td>
+                <CollectionView
+                  state={inventoryView}
+                  renderTable={() => (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-100">
+                            {['Producto', 'Inicial', 'Vendido', 'Remanente', '% Vendido', 'Precio ref.', ''].map(h => (
+                              <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
+                            ))}
                           </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </thead>
+                        <tbody>
+                          {shownInventory.visible.map(inv => (
+                            <tr key={inv.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                              <td className="py-2.5 pr-4 font-medium text-gray-800">{inv.productName}</td>
+                              <td className="py-2.5 pr-4 text-gray-600">{inv.initialQuantity}</td>
+                              <td className="py-2.5 pr-4 text-emerald-700 font-semibold">{inv.soldQuantity}</td>
+                              <td className="py-2.5 pr-4 text-gray-600">{inv.remainingQuantity}</td>
+                              <td className="py-2.5 pr-4">
+                                <SoldBar inventory={inv} />
+                              </td>
+                              <td className="py-2.5 pr-4 text-gray-600">{fmtCOP(inv.unitValue)}</td>
+                              <td className="py-2.5 pr-4">
+                                {isOpen && isAdmin && (
+                                  <div className="flex gap-1">
+                                    <button onClick={() => setEditingInv(inv)} className="p-1.5 rounded-lg hover:bg-gray-100"><Pencil className="w-3.5 h-3.5 text-gray-500" /></button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  renderCards={() =>
+                    shownInventory.visible.map(inv => (
+                      <RecordCard
+                        key={inv.id}
+                        title={inv.productName}
+                        fields={[
+                          { label: 'Inicial', value: inv.initialQuantity },
+                          { label: 'Vendido', value: inv.soldQuantity },
+                          { label: 'Precio ref.', value: fmtCOP(inv.unitValue) },
+                          { label: '% Vendido', value: <SoldBar inventory={inv} /> },
+                        ]}
+                        highlight={{ label: 'Remanente', value: inv.remainingQuantity }}
+                        actions={isOpen && isAdmin && (
+                          <button type="button" onClick={() => setEditingInv(inv)} className={CARD_BUTTON}>Editar</button>
+                        )}
+                      />
+                    ))
+                  }
+                />
               )}
+              <Pager state={shownInventory} />
             </div>
           )}
         </div>

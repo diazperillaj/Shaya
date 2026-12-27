@@ -236,6 +236,7 @@ export default function FairsPage() {
         <div className="flex justify-center py-12 text-gray-400">Cargando ferias…</div>
       ) : (
         <DataTable
+          viewKey="fairs"
           data={fairs}
           columns={columns}
           isAdmin={isAdmin}

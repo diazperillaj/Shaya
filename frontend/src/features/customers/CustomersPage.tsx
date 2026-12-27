@@ -116,6 +116,7 @@ export default function CustomersPage() {
             </div>
 
             <DataTable
+                viewKey="customers"
                 columns={CustomerColumns}
                 data={data}
                 onEdit={setEditingCustomer}

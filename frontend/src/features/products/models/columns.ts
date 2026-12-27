@@ -48,6 +48,7 @@ export const ProductColumns: ColumnDef<Product>[] = [
   {
     accessorKey: 'description',
     header: 'Descripción',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 
@@ -79,11 +80,13 @@ export const ProductExpenseColumns: ColumnDef<ProductExpense>[] = [
   {
     accessorKey: 'amount',
     header: 'Valor por bolsa',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => fmtCOP(getValue() as number),
   },
   {
     accessorKey: 'observations',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     cell: ({ getValue }) => {
       const value = (getValue() as string | undefined)?.trim()
       return value ? value : 'Sin observacion'

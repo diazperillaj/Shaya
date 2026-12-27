@@ -3,10 +3,15 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Apple, CircleCheck, Loader2, Pencil, Plus, RotateCcw, Wallet } from 'lucide-react'
 import { FormSection } from '../components/fields'
-import { Badge, Button, Card, ErrorMessage, PageHeader, Pager, PageSkeleton } from '../components/ui'
+import CollectionView from '../../../components/ui/CollectionView'
+import Pager from '../../../components/ui/Pager'
+import RecordCard from '../../../components/ui/RecordCard'
+import ViewToggle from '../../../components/ui/ViewToggle'
+import { useCollectionView } from '../../../components/ui/useCollectionView'
+import { Badge, Button, Card, ErrorMessage, PageHeader, PageSkeleton } from '../components/ui'
 import { useFormValues } from '../components/useFormValues'
 import { useLoader } from '../components/useLoader'
-import { usePagination } from '../components/usePagination'
+import { usePagination } from '../../../hooks/usePagination'
 import { fromKg } from '../components/weight'
 import type { WeightUnit } from '../components/weight'
 import { fmtDate, fmtMoney, fmtNumber, todayIso } from '../format'
@@ -329,32 +334,51 @@ function WorksByEmployee({ harvest }: { harvest: HarvestDetail }) {
     return [...byEmployee.values()].sort((a, b) => b.kg - a.kg)
   }, [harvest.works])
   const shown = usePagination(rows)
+  const view = useCollectionView('harvest_workers')
 
   if (rows.length === 0) return null
   return (
-    <Card title="Por recolector">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-gray-500">
-            <tr>
-              <th className="py-2 pr-3 font-medium">Recolector</th>
-              <th className="py-2 pr-3 text-right font-medium">Café</th>
-              <th className="py-2 pr-3 text-right font-medium">Valor</th>
-              <th className="py-2 text-right font-medium">Pendiente</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {shown.visible.map((row) => (
-              <tr key={row.name}>
-                <td className="py-2 pr-3 text-gray-900">{row.name}</td>
-                <td className="py-2 pr-3 text-right">{fmtNumber(row.kg, 1, 'kg')}</td>
-                <td className="py-2 pr-3 text-right">{fmtMoney(row.value)}</td>
-                <td className="py-2 text-right">{fmtMoney(row.pending)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <Card title="Por recolector" actions={<ViewToggle state={view} />}>
+      <CollectionView
+        state={view}
+        renderTable={() => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-gray-500">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Recolector</th>
+                  <th className="py-2 pr-3 text-right font-medium">Café</th>
+                  <th className="py-2 pr-3 text-right font-medium">Valor</th>
+                  <th className="py-2 text-right font-medium">Pendiente</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {shown.visible.map((row) => (
+                  <tr key={row.name}>
+                    <td className="py-2 pr-3 text-gray-900">{row.name}</td>
+                    <td className="py-2 pr-3 text-right">{fmtNumber(row.kg, 1, 'kg')}</td>
+                    <td className="py-2 pr-3 text-right">{fmtMoney(row.value)}</td>
+                    <td className="py-2 text-right">{fmtMoney(row.pending)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        renderCards={() =>
+          shown.visible.map((row) => (
+            <RecordCard
+              key={row.name}
+              title={row.name}
+              fields={[
+                { label: 'Café', value: fmtNumber(row.kg, 1, 'kg') },
+                { label: 'Valor', value: fmtMoney(row.value) },
+              ]}
+              highlight={{ label: 'Pendiente', value: fmtMoney(row.pending) }}
+            />
+          ))
+        }
+      />
       <Pager state={shown} />
     </Card>
   )

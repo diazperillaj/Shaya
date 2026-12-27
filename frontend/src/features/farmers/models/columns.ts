@@ -47,6 +47,7 @@ export const FarmerColumns: ColumnDef<Farmer>[] = [
   {
     accessorKey: 'email',
     header: 'Correo',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 
@@ -75,6 +76,7 @@ export const FarmerColumns: ColumnDef<Farmer>[] = [
   {
     accessorKey: 'observation',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 

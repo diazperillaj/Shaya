@@ -75,6 +75,7 @@ export const InventoryColumns: ColumnDef<Inventory>[] = [
   {
     accessorKey: 'remaining_quantity',
     header: 'Cantidad restante (Kg)',
+    meta: { card: 'highlight' },
   },
 
   {
@@ -87,16 +88,18 @@ export const InventoryColumns: ColumnDef<Inventory>[] = [
     accessorKey: 'drying_id',
     header: 'Origen',
     // El valor es el id del secado, pero la celda muestra texto
-    meta: { align: 'left' },
+    meta: { align: 'left', card: 'wide' },
     cell: ({ row }) => createElement(OriginCell, { parchmentId: row.original.id, dryingId: row.original.drying_id }),
   },
 
   {
     accessorKey: 'observation',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     // Dos líneas como máximo: el texto completo aparece al pasar el mouse
     cell: ({ getValue }) => {
-      const text = (getValue() as string | null) ?? ''
+      const text = getValue() as string | null
+      if (!text) return null
       return createElement('span', { className: 'line-clamp-2 min-w-[12rem] max-w-[18rem]', title: text }, text)
     },
   },

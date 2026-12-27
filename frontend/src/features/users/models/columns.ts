@@ -42,6 +42,7 @@ export const userColumns: ColumnDef<User>[] = [
   {
     accessorKey: 'email',
     header: 'Correo',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 
@@ -64,6 +65,7 @@ export const userColumns: ColumnDef<User>[] = [
   {
     accessorKey: 'observation',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 

@@ -195,6 +195,7 @@ export default function InventoryProcessedPage({
 
       {/* Table */}
       <DataTable
+        viewKey="processes"
         columns={ProcessColumns}
         data={data}
         onEdit={handleEdit}
