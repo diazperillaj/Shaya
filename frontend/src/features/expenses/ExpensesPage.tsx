@@ -218,6 +218,7 @@ export default function ExpensesPage() {
 
       {/* Table */}
       <DataTable
+        viewKey="expenses"
         columns={ExpenseColumns}
         data={data}
         onEdit={isAdmin ? setEditing : undefined}

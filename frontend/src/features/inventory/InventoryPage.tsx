@@ -156,6 +156,7 @@ export default function InventorysPage(_props: SidebarProps) {
         />
       </div>
       <DataTable
+        viewKey="parchment_inventory"
         columns={InventoryColumns}
         data={data}
         onEdit={setEditingInventory}

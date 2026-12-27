@@ -154,6 +154,7 @@ export default function SalesPage() {
 
       {/* Table */}
       <DataTable
+        viewKey="sales"
         columns={SaleColumns}
         data={data}
         onEdit={isAdmin ? handleEdit : undefined}

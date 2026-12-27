@@ -71,6 +71,7 @@ export default function InventoryHistory({ data }: { data: InventoryDashboard })
 
       {tab === 'lots' ? (
         <DataTable
+          viewKey="roasted_lots"
           key="lots"
           columns={LotHistoryColumns}
           data={filteredLots}
@@ -80,6 +81,7 @@ export default function InventoryHistory({ data }: { data: InventoryDashboard })
         />
       ) : (
         <DataTable
+          viewKey="roasted_events"
           key="events"
           columns={EventColumns}
           data={filteredEvents}

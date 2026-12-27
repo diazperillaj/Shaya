@@ -47,6 +47,7 @@ export const CustomerColumns: ColumnDef<Customer>[] = [
   {
     accessorKey: 'email',
     header: 'Correo',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 
@@ -61,6 +62,7 @@ export const CustomerColumns: ColumnDef<Customer>[] = [
   {
     accessorKey: 'address',
     header: 'Direccion',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 
@@ -76,6 +78,7 @@ export const CustomerColumns: ColumnDef<Customer>[] = [
   {
     accessorKey: 'observation',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     cell: info => info.getValue(),
   },
 

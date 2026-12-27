@@ -90,6 +90,7 @@ export default function MovementsPage() {
 
       {/* Table */}
       <DataTable
+        viewKey="roasted_movements"
         columns={movementColumns}
         data={filtered}
         onDelete={handleDelete}

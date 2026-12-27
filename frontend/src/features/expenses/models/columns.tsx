@@ -24,6 +24,7 @@ export const ExpenseColumns: ColumnDef<GeneralExpense>[] = [
   {
     accessorKey: 'category_name',
     header: 'Categoría',
+    meta: { card: 'badge' },
     cell: ({ getValue }) => (
       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-800 border-emerald-200">
         {getValue() as string}
@@ -34,6 +35,7 @@ export const ExpenseColumns: ColumnDef<GeneralExpense>[] = [
   {
     accessorKey: 'description',
     header: 'Motivo',
+    meta: { card: 'title' },
   },
 
   {
@@ -69,6 +71,7 @@ export const ExpenseColumns: ColumnDef<GeneralExpense>[] = [
   {
     accessorKey: 'amount',
     header: 'Valor',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => (
       <span className="font-semibold text-red-700">{fmtCOP(getValue() as number)}</span>
     ),

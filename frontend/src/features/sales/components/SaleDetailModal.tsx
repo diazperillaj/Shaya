@@ -1,5 +1,11 @@
 import { X, ShoppingCart, Package } from 'lucide-react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
+import CollectionView from '../../../components/ui/CollectionView'
+import Pager from '../../../components/ui/Pager'
+import RecordCard from '../../../components/ui/RecordCard'
+import ViewToggle from '../../../components/ui/ViewToggle'
+import { useCollectionView } from '../../../components/ui/useCollectionView'
+import { usePagination } from '../../../hooks/usePagination'
 import type { Sale, SaleDetail, SaleStatus } from '../models/types'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -38,6 +44,8 @@ export default function SaleDetailModal({
 }: SaleDetailModalProps) {
   useEscapeKey(onClose)
   const details: SaleDetail[] = sale.details ?? []
+  const detailsView = useCollectionView('sale_details')
+  const shownDetails = usePagination(details)
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-50 p-4 animate-fadeIn">
@@ -113,6 +121,11 @@ export default function SaleDetailModal({
                   {details.length}
                 </span>
               )}
+              {!loading && details.length > 0 && (
+                <div className="ml-auto">
+                  <ViewToggle state={detailsView} />
+                </div>
+              )}
             </div>
 
             {loading && (
@@ -130,60 +143,84 @@ export default function SaleDetailModal({
             )}
 
             {!loading && details.length > 0 && (
-              <div className="overflow-x-auto rounded-2xl border border-gray-100 shadow-sm">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-emerald-900 text-white text-xs uppercase tracking-wider">
-                      <th className="px-4 py-3 text-left font-semibold">#</th>
-                      <th className="px-4 py-3 text-left font-semibold">Producto</th>
-                      <th className="px-4 py-3 text-right font-semibold">Cantidad</th>
-                      <th className="px-4 py-3 text-right font-semibold">Valor Unit.</th>
-                      <th className="px-4 py-3 text-right font-semibold">IVA %</th>
-                      <th className="px-4 py-3 text-right font-semibold">Subtotal</th>
-                      <th className="px-4 py-3 text-right font-semibold">IVA</th>
-                      <th className="px-4 py-3 text-right font-semibold">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {details.map((det, i) => (
-                      <tr
+              <>
+                <CollectionView
+                  state={detailsView}
+                  renderTable={() => (
+                    <div className="overflow-x-auto rounded-2xl border border-gray-100 shadow-sm">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-emerald-900 text-white text-xs uppercase tracking-wider">
+                            <th className="px-4 py-3 text-left font-semibold">#</th>
+                            <th className="px-4 py-3 text-left font-semibold">Producto</th>
+                            <th className="px-4 py-3 text-right font-semibold">Cantidad</th>
+                            <th className="px-4 py-3 text-right font-semibold">Valor Unit.</th>
+                            <th className="px-4 py-3 text-right font-semibold">IVA %</th>
+                            <th className="px-4 py-3 text-right font-semibold">Subtotal</th>
+                            <th className="px-4 py-3 text-right font-semibold">IVA</th>
+                            <th className="px-4 py-3 text-right font-semibold">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shownDetails.visible.map((det, i) => (
+                            <tr
+                              key={det.id}
+                              className={`border-t border-gray-100 transition-colors ${
+                                i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
+                              } hover:bg-emerald-50/40`}
+                            >
+                              <td className="px-4 py-3">
+                                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                                  {shownDetails.from + i}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 font-medium text-gray-800">
+                                {det.detail_roasted_coffee?.product?.name
+                                  ?? `Producto #${det.detail_roasted_coffee_id}`}
+                              </td>
+                              <td className="px-4 py-3 text-right text-gray-700">
+                                {det.quantity}
+                              </td>
+                              <td className="px-4 py-3 text-right text-gray-700">
+                                {fmtCOP(det.unit_value)}
+                              </td>
+                              <td className="px-4 py-3 text-right text-gray-700">
+                                {det.iva_percentage}%
+                              </td>
+                              <td className="px-4 py-3 text-right text-gray-700">
+                                {fmtCOP(det.subtotal)}
+                              </td>
+                              <td className="px-4 py-3 text-right text-gray-700">
+                                {fmtCOP(det.iva)}
+                              </td>
+                              <td className="px-4 py-3 text-right font-bold text-emerald-800">
+                                {fmtCOP(det.total)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  renderCards={() =>
+                    shownDetails.visible.map((det, i) => (
+                      <RecordCard
                         key={det.id}
-                        className={`border-t border-gray-100 transition-colors ${
-                          i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
-                        } hover:bg-emerald-50/40`}
-                      >
-                        <td className="px-4 py-3">
-                          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                            {i + 1}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-medium text-gray-800">
-                          {det.detail_roasted_coffee?.product?.name
-                            ?? `Producto #${det.detail_roasted_coffee_id}`}
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-700">
-                          {det.quantity}
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-700">
-                          {fmtCOP(det.unit_value)}
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-700">
-                          {det.iva_percentage}%
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-700">
-                          {fmtCOP(det.subtotal)}
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-700">
-                          {fmtCOP(det.iva)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-bold text-emerald-800">
-                          {fmtCOP(det.total)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        eyebrow={`#${shownDetails.from + i}`}
+                        title={det.detail_roasted_coffee?.product?.name ?? `Producto #${det.detail_roasted_coffee_id}`}
+                        fields={[
+                          { label: 'Cantidad', value: det.quantity },
+                          { label: 'Valor Unit.', value: fmtCOP(det.unit_value) },
+                          { label: 'Subtotal', value: fmtCOP(det.subtotal) },
+                          { label: `IVA (${det.iva_percentage}%)`, value: fmtCOP(det.iva) },
+                        ]}
+                        highlight={{ label: 'Total', value: <span className="text-emerald-800">{fmtCOP(det.total)}</span> }}
+                      />
+                    ))
+                  }
+                />
+                <Pager state={shownDetails} />
+              </>
             )}
           </section>
         </div>

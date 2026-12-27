@@ -18,7 +18,9 @@ from app.farm_operations.api.v1.dependencies import require_farm_role
 from app.main import app
 
 API_PREFIX = "/api/v1/"
-AUTH_PREFIX = "/api/v1/auth/"
+# Rutas con sesión que sirven a todos los roles: la propia sesión y las
+# preferencias de interfaz de cada usuario
+SHARED_PREFIXES = ("/api/v1/auth/", "/api/v1/preferences/")
 # Con la barra final: /api/v1/farmers no es parte del módulo de cultivo
 FARM_PREFIX = "/api/v1/farm/"
 
@@ -37,7 +39,7 @@ ROUTES = sorted(
     for method in route.methods
 )
 PRIVATE_ROUTES = [r for r in ROUTES if r not in PUBLIC_ROUTES]
-BUSINESS_ROUTES = [r for r in PRIVATE_ROUTES if not r[1].startswith((AUTH_PREFIX, FARM_PREFIX))]
+BUSINESS_ROUTES = [r for r in PRIVATE_ROUTES if not r[1].startswith((*SHARED_PREFIXES, FARM_PREFIX))]
 FARM_ROUTES = [r for r in ROUTES if r[1].startswith(FARM_PREFIX)]
 
 

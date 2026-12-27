@@ -154,6 +154,7 @@ export default function ProductExpensesModal({
             </div>
           ) : (
             <DataTable
+              viewKey="product_expenses"
               columns={ProductExpenseColumns}
               data={expenses}
               isAdmin={true}

@@ -17,6 +17,7 @@ from app.api.api_v1.general_expenses import router as general_expenses_router
 from app.api.api_v1.expense_categories import router as expense_categories_router
 from app.api.api_v1.payment_methods import router as payment_methods_router
 from app.api.api_v1.fair_products import router as fair_products_router
+from app.api.api_v1.preferences import router as preferences_router
 from app.farm_operations.api.v1.router import farm_router
 
 """
@@ -31,6 +32,8 @@ Cada router se incluye con:
 
 Control de acceso por grupo:
 - Autenticación: abierta (login, sesión actual y logout sirven a todos los roles).
+- Preferencias de interfaz: cualquier rol con sesión; cada usuario ve y cambia
+  solo las suyas.
 - Módulos del negocio: solo el personal de Shaya. El guardia se declara una
   sola vez en `staff_router`; un caficultor recibe 403 en cualquiera de ellos.
 - Módulo de cultivo: su router aplica su propio control de acceso.
@@ -39,6 +42,7 @@ Control de acceso por grupo:
 api_router = APIRouter()
 
 api_router.include_router(auth_router.router, prefix="/auth", tags=["auth"])
+api_router.include_router(preferences_router.router, prefix="/preferences", tags=["preferences"])
 
 staff_router = APIRouter(dependencies=[Depends(require_staff)])
 

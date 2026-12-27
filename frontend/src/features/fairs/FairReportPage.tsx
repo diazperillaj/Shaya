@@ -9,6 +9,12 @@ import {
 } from 'lucide-react'
 import { BusyOverlay, ChartSkeleton, KpiSkeletonGrid, Skeleton } from '../../components/ui/Busy'
 import { BusyScope, useMinDuration } from '../../components/ui/busyContext'
+import CollectionView from '../../components/ui/CollectionView'
+import Pager from '../../components/ui/Pager'
+import RecordCard from '../../components/ui/RecordCard'
+import ViewToggle from '../../components/ui/ViewToggle'
+import { useCollectionView } from '../../components/ui/useCollectionView'
+import { usePagination } from '../../hooks/usePagination'
 import { fetchFairReport } from './services/fairs.api'
 import type { FairReport } from './models/types'
 
@@ -132,6 +138,8 @@ export default function FairReportPage({ fairId, fairName, onBack }: Props) {
   const [report, setReport] = useState<FairReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const inventoryView = useCollectionView('fair_report_inventory')
+  const shownInventory = usePagination(report?.inventoryStatus)
 
   const load = async () => {
     setLoading(true); setError(null)
@@ -289,43 +297,76 @@ export default function FairReportPage({ fairId, fairName, onBack }: Props) {
 
         {/* Inventory detail table */}
         <div className="relative bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
-          <h3 className="text-sm font-semibold text-gray-800 mb-1">Detalle de inventario</h3>
-          <p className="text-xs text-gray-400 mb-4">Resultados por producto al cierre</p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100">
-                  {['Producto', 'Inicial', 'Vendido', 'Remanente', '% Utilización', 'Ingresos'].map(h => (
-                    <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {inventoryStatus.map((item, i) => (
-                  <tr key={i} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                    <td className="py-2.5 pr-4 font-medium text-gray-800">{item.product_name}</td>
-                    <td className="py-2.5 pr-4 text-gray-600">{item.initial_quantity}</td>
-                    <td className="py-2.5 pr-4 text-emerald-700 font-semibold">{item.sold_quantity}</td>
-                    <td className="py-2.5 pr-4 text-gray-600">{item.remaining_quantity}</td>
-                    <td className="py-2.5 pr-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 bg-gray-200 rounded-full h-1.5">
-                          <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${parseFloat(item.utilization_percentage)}%` }} />
-                        </div>
-                        <span className="text-xs text-gray-600">{parseFloat(item.utilization_percentage).toFixed(1)}%</span>
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-4 font-semibold text-gray-800">{fmtCOP(Number(item.revenue))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-800 mb-1">Detalle de inventario</h3>
+              <p className="text-xs text-gray-400">Resultados por producto al cierre</p>
+            </div>
+            <ViewToggle state={inventoryView} />
           </div>
+          <CollectionView
+            state={inventoryView}
+            renderTable={() => (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100">
+                      {['Producto', 'Inicial', 'Vendido', 'Remanente', '% Utilización', 'Ingresos'].map(h => (
+                        <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownInventory.visible.map((item, i) => (
+                      <tr key={i} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                        <td className="py-2.5 pr-4 font-medium text-gray-800">{item.product_name}</td>
+                        <td className="py-2.5 pr-4 text-gray-600">{item.initial_quantity}</td>
+                        <td className="py-2.5 pr-4 text-emerald-700 font-semibold">{item.sold_quantity}</td>
+                        <td className="py-2.5 pr-4 text-gray-600">{item.remaining_quantity}</td>
+                        <td className="py-2.5 pr-4">
+                          <UtilizationBar percentage={parseFloat(item.utilization_percentage)} />
+                        </td>
+                        <td className="py-2.5 pr-4 font-semibold text-gray-800">{fmtCOP(Number(item.revenue))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            renderCards={() =>
+              shownInventory.visible.map((item, i) => (
+                <RecordCard
+                  key={i}
+                  title={item.product_name}
+                  fields={[
+                    { label: 'Inicial', value: item.initial_quantity },
+                    { label: 'Vendido', value: item.sold_quantity },
+                    { label: 'Remanente', value: item.remaining_quantity },
+                    { label: '% Utilización', value: <UtilizationBar percentage={parseFloat(item.utilization_percentage)} /> },
+                  ]}
+                  highlight={{ label: 'Ingresos', value: fmtCOP(Number(item.revenue)) }}
+                />
+              ))
+            }
+          />
+          <Pager state={shownInventory} />
           <BusyOverlay />
         </div>
 
       </div>
     </BusyScope>
+  )
+}
+
+/** Cuánto se vendió de lo que se llevó a la feria */
+function UtilizationBar({ percentage }: { percentage: number }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-16 bg-gray-200 rounded-full h-1.5">
+        <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${percentage}%` }} />
+      </div>
+      <span className="text-xs text-gray-600">{percentage.toFixed(1)}%</span>
+    </div>
   )
 }
 
