@@ -59,6 +59,7 @@ export const SaleColumns: ColumnDef<Sale>[] = [
   {
     accessorKey: 'status',
     header: 'Estado',
+    meta: { card: 'badge' },
     cell: ({ getValue }) => {
       const status = getValue() as SaleStatus
       const label = statusLabel[status] ?? status
@@ -86,6 +87,7 @@ export const SaleColumns: ColumnDef<Sale>[] = [
   {
     accessorKey: 'total',
     header: 'Total',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => fmtCOP(getValue() as number),
   },
 

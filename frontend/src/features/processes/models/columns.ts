@@ -27,6 +27,7 @@ export const ProcessColumns: ColumnDef<Process>[] = [
   {
     accessorKey: 'invoice_number',
     header: 'No. Factura',
+    meta: { card: 'title', cardPrefix: 'Factura ' },
   },
 
   {
@@ -67,12 +68,14 @@ export const ProcessColumns: ColumnDef<Process>[] = [
   {
     accessorKey: 'total',
     header: 'Total',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => fmtCOP(getValue() as number),
   },
 
   {
     accessorKey: 'observations',
     header: 'Observaciones',
+    meta: { card: 'wide' },
     cell: ({ getValue }) => {
       const value = (getValue() as string | undefined)?.trim()
       return value ? value : 'Sin observacion'
@@ -119,6 +122,7 @@ export const ProcessCostProductColumns: ColumnDef<ProcessCostProduct>[] = [
   {
     accessorKey: 'total_cost',
     header: 'Costo del lote',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => {
       const v = getValue() as number | null
       return v == null ? '—' : fmtCOP(v)
@@ -140,6 +144,7 @@ export const ProcessExpenseColumns: ColumnDef<GeneralExpense>[] = [
   {
     accessorKey: 'description',
     header: 'Motivo',
+    meta: { card: 'title' },
   },
   {
     accessorKey: 'payment_method_name',
@@ -148,6 +153,7 @@ export const ProcessExpenseColumns: ColumnDef<GeneralExpense>[] = [
   {
     accessorKey: 'amount',
     header: 'Valor',
+    meta: { card: 'highlight' },
     cell: ({ getValue }) => fmtCOP(getValue() as number),
   },
   {

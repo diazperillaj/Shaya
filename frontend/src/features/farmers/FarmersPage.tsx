@@ -116,6 +116,7 @@ export default function FarmersPage() {
             </div>
 
             <DataTable
+                viewKey="farmers"
                 columns={FarmerColumns}
                 data={data}
                 onEdit={setEditingFarmer}

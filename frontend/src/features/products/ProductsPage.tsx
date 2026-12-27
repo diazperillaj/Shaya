@@ -122,6 +122,7 @@ export default function ProductsPage() {
             </div>
 
             <DataTable
+                viewKey="products"
                 columns={ProductColumns}
                 data={data}
                 onEdit={setEditingProduct}

@@ -128,6 +128,7 @@ export default function UsersPage() {
             </div>
 
             <DataTable
+                viewKey="users"
                 columns={userColumns}
                 data={data}
                 onEdit={setEditingUser}

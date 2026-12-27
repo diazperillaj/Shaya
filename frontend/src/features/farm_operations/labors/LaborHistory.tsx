@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Pager } from '../components/ui'
-import { usePagination } from '../components/usePagination'
+import Pager from '../../../components/ui/Pager'
+import { usePagination } from '../../../hooks/usePagination'
 import { fmtDate, fmtMoney } from '../format'
 import type { AnyLabor, LaborKind } from '../models/types'
 import { LABOR_INFO, LABOR_KINDS, describeLabor, laborDate } from './laborConfig'

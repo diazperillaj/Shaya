@@ -38,6 +38,7 @@ from app.models import (  # noqa: F401
     roasted_movement,
     sale,
     user,
+    user_table_view,
 )
 
 # Registros técnicos del núcleo

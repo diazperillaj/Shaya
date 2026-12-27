@@ -55,7 +55,7 @@ export const LotHistoryColumns: ColumnDef<LotHistoryRow>[] = [
   },
   { accessorKey: 'variety', header: 'Variedad' },
   { accessorKey: 'farmer', header: 'Caficultor' },
-  { accessorKey: 'product_name', header: 'Producto' },
+  { accessorKey: 'product_name', header: 'Producto', meta: { card: 'title' } },
   {
     accessorKey: 'total_in',
     header: 'Entró',
@@ -72,7 +72,7 @@ export const LotHistoryColumns: ColumnDef<LotHistoryRow>[] = [
     accessorKey: 'remaining_quantity',
     header: 'Disponible',
     cell: (info) => <span className="font-semibold text-gray-900">{fmtUnits(info.getValue() as number)}</span>,
-    meta: { narrow: true },
+    meta: { narrow: true, card: 'highlight' },
   },
   {
     id: 'status',
@@ -84,7 +84,7 @@ export const LotHistoryColumns: ColumnDef<LotHistoryRow>[] = [
       ) : (
         <span className={`${CHIP} bg-gray-100 text-gray-500`}>Agotado</span>
       ),
-    meta: { narrow: true },
+    meta: { narrow: true, card: 'badge' },
   },
 ]
 
@@ -105,18 +105,19 @@ export const EventColumns: ColumnDef<InventoryEvent>[] = [
     cell: (info) => `#${info.getValue()}`,
     meta: { narrow: true, align: 'left' },
   },
-  { accessorKey: 'product_name', header: 'Producto' },
+  { accessorKey: 'product_name', header: 'Producto', meta: { card: 'title' } },
   {
     id: 'kind',
     header: 'Tipo',
     accessorFn: eventLabel,
     cell: (info) => <span className={`${CHIP} bg-gray-100 text-gray-700`}>{info.getValue() as string}</span>,
-    meta: { narrow: true },
+    meta: { narrow: true, card: 'badge' },
   },
   { accessorKey: 'reference', header: 'Referencia' },
   {
     accessorKey: 'note',
     header: 'Detalle',
+    meta: { card: 'wide' },
     cell: (info) => <span className="line-clamp-2 text-gray-500">{(info.getValue() as string | null) ?? '—'}</span>,
   },
   {
@@ -130,6 +131,6 @@ export const EventColumns: ColumnDef<InventoryEvent>[] = [
         <span className="font-semibold tabular-nums text-gray-900">−{fmtUnits(-value)}</span>
       )
     },
-    meta: { narrow: true },
+    meta: { narrow: true, card: 'highlight' },
   },
 ]
