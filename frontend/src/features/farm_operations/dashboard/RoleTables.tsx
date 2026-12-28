@@ -92,7 +92,7 @@ export function CyclesTable({ cycles, showFarm }: { cycles: CycleState[]; showFa
               <RecordCard
                 key={cycle.crop_cycle_id}
                 title={
-                  <Link to={`/cultivo/lotes/${cycle.plot_id}`} className="rounded hover:text-emerald-800">{cycle.plot_name}</Link>
+                  <Link to={`/cultivo/lotes/${cycle.plot_id}`} className="rounded hover:text-emerald-200 focus-visible:outline-white/70">{cycle.plot_name}</Link>
                 }
                 subtitle={showFarm && cycle.farm_name}
                 badge={
@@ -223,7 +223,7 @@ export function FarmRankingTable({ rows, onSelect }: { rows: FarmRanking[]; onSe
             <RecordCard
               key={row.farm_id}
               title={
-                <button type="button" onClick={() => onSelect(row.farm_id)} className="rounded text-left hover:text-emerald-800">
+                <button type="button" onClick={() => onSelect(row.farm_id)} className="rounded text-left hover:text-emerald-200 focus-visible:outline-white/70">
                   {row.farm_name}
                 </button>
               }
