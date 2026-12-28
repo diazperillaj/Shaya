@@ -111,7 +111,7 @@ function AlertsTable({
             return (
               <RecordCard
                 key={`${alert.type}-${alert.farm_id}-${index}`}
-                title={link ? <Link to={link} className="rounded hover:text-emerald-800">{label}</Link> : label}
+                title={link ? <Link to={link} className="rounded hover:text-emerald-200 focus-visible:outline-white/70">{label}</Link> : label}
                 subtitle={showFarm && alert.farm_name}
                 badge={withSeverity && <SeverityBadge severity={alert.severity} />}
                 fields={[

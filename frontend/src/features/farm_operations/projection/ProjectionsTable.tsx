@@ -72,7 +72,7 @@ export default function ProjectionsTable({
               shown.visible.map((p) => (
                 <RecordCard
                   key={p.crop_cycle_id}
-                  title={<Link to={`/cultivo/lotes/${p.plot_id}`} className="rounded hover:text-emerald-800">{p.plot_name}</Link>}
+                  title={<Link to={`/cultivo/lotes/${p.plot_id}`} className="rounded hover:text-emerald-200 focus-visible:outline-white/70">{p.plot_name}</Link>}
                   subtitle={describeCycle(p)}
                   fields={[
                     { label: 'Defectos', value: fmtDefects(p) },
